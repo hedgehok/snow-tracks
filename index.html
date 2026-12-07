@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Следы на снегу — заказник «Журавлиная Родина»</title>
+  <meta name="description" content="Новогодние лыжные экскурсии «Следы на снегу» в заказнике «Журавлиная Родина», 3–9 января 2027. Интерактивная тропа следопыта и запись на биостанцию в Дмитровке.">
+  <meta name="theme-color" content="#0F1D2E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F1D2E'/%3E%3Ccircle cx='16' cy='18' r='3.2' fill='%23E58E3C'/%3E%3Ccircle cx='10' cy='12' r='1.7' fill='%237CC6FE'/%3E%3Ccircle cx='16' cy='9' r='1.7' fill='%237CC6FE'/%3E%3Ccircle cx='22' cy='12' r='1.7' fill='%237CC6FE'/%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="images/hero-forest.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <noscript><style>[data-animate]{opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+
+  <header class="site-header" id="header">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Журавлиная Родина</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="nav-toggle-lines" aria-hidden="true"></span>
+      <span class="visually-hidden">Меню</span>
+    </button>
+    <nav class="site-nav" id="site-nav">
+      <a href="#trail">Тропа</a>
+      <a href="#compare">Чей след</a>
+      <a href="#day">День</a>
+      <a href="#signup">Запись</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-media">
+        <img class="hero-photo" src="images/hero-forest.jpg" alt="Заснеженный еловый лес заказника: на переднем плане цепочки звериных следов, вдали люди на широких лыжах, низкое зимнее солнце" fetchpriority="high">
+        <div class="hero-shade" aria-hidden="true"></div>
+        <canvas id="snow" aria-hidden="true"></canvas>
+      </div>
+      <div class="wrap hero-content">
+        <p class="badge">Заказник «Журавлиная Родина» • Новогодние каникулы 3–9 января</p>
+        <h1>Следы на снегу: <span>прочитай зимнюю книгу заповедного леса</span></h1>
+        <p class="hero-lead">Неторопливые лыжные прогулки с зоологом по талдомским лесам и болотам, чтение историй зверей и птиц на снегу и горячий обед из русской печки.</p>
+        <div class="hero-actions">
+          <a class="btn btn-amber" href="#trail">Пройти интерактивную тропу</a>
+          <a class="btn btn-glass" href="#signup">Записаться на экскурсию</a>
+        </div>
+        <p class="hero-meta">Деревня Дмитровка · сбор в 11:00 · около 4 км на широких лыжах</p>
+      </div>
+    </section>
+
+    <section class="trail" id="trail">
+      <div class="wrap">
+        <header class="section-head" data-animate>
+          <p class="kicker">Полевая тропа · 01</p>
+          <h2>Детектив на снегу</h2>
+          <p class="lede">Пять остановок настоящей январской экскурсии. На схеме — только рисунок следа. Угадайте зверя, а потом прочитайте, что увидел бы зоолог на лыжне.</p>
+        </header>
+
+        <div class="trail-progress" data-animate>
+          <p id="progress-label">Разобрано следов: 0 из 5</p>
+          <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
+        </div>
+
+        <div class="trail-layout">
+          <div class="map-card glass" data-animate>
+            <p class="map-caption">Зимний маршрут от биостанции. Точки можно открывать в любом порядке.</p>
+            <div class="map-wrap">
+              <svg class="map-art" viewBox="0 0 800 500" role="img" aria-label="Схема маршрута: поле, осинник, бобровая протока, снежный сугроб и ивняк">
+                <defs>
+                  <linearGradient id="mapSnow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#e7f2fa"/>
+                    <stop offset="100%" stop-color="#c5d8e8"/>
+                  </linearGradient>
+                  <symbol id="spruce" viewBox="-22 0 44 70">
+                    <polygon points="0,0 -16,28 16,28" fill="#16344a"/>
+                    <polygon points="0,14 -20,46 20,46" fill="#1c4058"/>
+                    <polygon points="0,28 -18,58 18,58" fill="#214860"/>
+                    <rect x="-3" y="56" width="6" height="12" fill="#3a2a22"/>
+                  </symbol>
+                </defs>
+                <rect width="800" height="500" fill="url(#mapSnow)"/>
+                <ellipse cx="150" cy="360" rx="170" ry="100" fill="#1a3348" opacity=".18"/>
+                <ellipse cx="620" cy="120" rx="150" ry="80" fill="#1a3348" opacity=".16"/>
+                <ellipse cx="430" cy="430" rx="200" ry="60" fill="#1a3348" opacity=".12"/>
+                <g opacity=".85">
+                  <use href="#spruce" transform="translate(48 250) scale(1.05)"/>
+                  <use href="#spruce" transform="translate(18 300) scale(.85)"/>
+                  <use href="#spruce" transform="translate(92 315) scale(.7)"/>
+                  <use href="#spruce" transform="translate(690 36) scale(.9)"/>
+                  <use href="#spruce" transform="translate(735 78) scale(.7)"/>
+                  <use href="#spruce" transform="translate(150 400) scale(.85)"/>
+                  <use href="#spruce" transform="translate(210 418) scale(.65)"/>
+                </g>
+                <g fill="#24506a" opacity=".45">
+                  <rect x="78" y="48" width="8" height="46" rx="2"/>
+                  <rect x="98" y="40" width="7" height="54" rx="2"/>
+                  <rect x="116" y="52" width="6" height="40" rx="2"/>
+                  <rect x="132" y="36" width="8" height="58" rx="2"/>
+                  <rect x="152" y="50" width="6" height="42" rx="2"/>
+                </g>
+                <path d="M40 70 H210" stroke="#efe6d4" stroke-width="78" stroke-linecap="round" opacity=".55"/>
+                <path d="M300 300 C 390 340, 470 250, 560 300 S 700 360, 760 320" fill="none" stroke="#f4fbff" stroke-width="34" stroke-linecap="round"/>
+                <path d="M300 300 C 390 340, 470 250, 560 300 S 700 360, 760 320" fill="none" stroke="#1b3c56" stroke-width="16" stroke-linecap="round"/>
+                <ellipse cx="690" cy="188" rx="54" ry="26" fill="#f7fbfe"/>
+                <ellipse cx="690" cy="188" rx="18" ry="12" fill="#16344c"/>
+                <g stroke="#6b4a32" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8">
+                  <path d="M560 390 C 575 360, 590 370, 600 340"/>
+                  <path d="M600 410 C 615 370, 630 360, 640 330"/>
+                  <path d="M640 400 C 655 360, 660 350, 675 325"/>
+                </g>
+                <path class="route-line" d="M120 100 C 190 140, 230 150, 280 180 C 360 230, 400 250, 450 275 C 540 315, 630 250, 680 200 C 730 150, 700 330, 600 400" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+                <path class="route-line route-dash" d="M120 100 C 190 140, 230 150, 280 180 C 360 230, 400 250, 450 275 C 540 315, 630 250, 680 200 C 730 150, 700 330, 600 400" fill="none" stroke="#E58E3C" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 10"/>
+                <text x="28" y="36" fill="#1d4e73" font-family="Inter, sans-serif" font-size="13" letter-spacing="1.5">С</text>
+              </svg>
+              <button class="pin is-active" type="button" style="--x:15%; --y:20%" data-station="0" data-side="right" aria-pressed="true">
+                <span class="pin-num">1</span>
+                <span class="pin-label">У поля</span>
+              </button>
+              <button class="pin" type="button" style="--x:35%; --y:36%" data-station="1" data-side="right">
+                <span class="pin-num">2</span>
+                <span class="pin-label">Осинник</span>
+              </button>
+              <button class="pin" type="button" style="--x:56.25%; --y:55%" data-station="2" data-side="left">
+                <span class="pin-num">3</span>
+                <span class="pin-label">Протока</span>
+              </button>
+              <button class="pin" type="button" style="--x:85%; --y:40%" data-station="3" data-side="left">
+                <span class="pin-num">4</span>
+                <span class="pin-label">Сугроб</span>
+              </button>
+              <button class="pin" type="button" style="--x:75%; --y:80%" data-station="4" data-side="left">
+                <span class="pin-num">5</span>
+                <span class="pin-label">Ивняк</span>
+              </button>
+            </div>
+          </div>
+
+          <article class="case glass" id="case" data-animate>
+            <p class="kicker" id="case-kicker">Точка 1 · У поля</p>
+            <h3 id="case-title">Ровная цепочка у поля</h3>
+            <div id="plate" class="plate" aria-live="polite"></div>
+            <p class="plate-note">Полевая схема, не фотография. Настоящий след на лыжне будет глубже и чуть кривее.</p>
+            <p class="clue" id="clue"></p>
+            <p class="ask">Кто оставил этот след?</p>
+            <div class="choices" id="choices"></div>
+            <p class="hint" id="hint" role="status"></p>
+            <div class="case-actions">
+              <button class="btn btn-glass btn-small" type="button" id="ask-btn">Показать комментарий зоолога</button>
+              <button class="btn btn-glass btn-small" type="button" id="next-btn">Дальше по тропе</button>
+            </div>
+            <div class="answer" id="answer" hidden></div>
+          </article>
+        </div>
+
+        <p class="done" id="done" hidden>Зимняя книга прочитана. На живой лыжне зоолог покажет эти следы в глубоком снегу — и те, что на схему не поместились: мышь под настом, чечётка в ольхе, ночная строчка куницы.</p>
+      </div>
+    </section>
+
+    <section class="compare" id="compare">
+      <div class="wrap">
+        <header class="section-head" data-animate>
+          <p class="kicker kicker-deep">Стенд · 02</p>
+          <h2>Чей след? Не перепутай</h2>
+          <p class="lede">Три пары, которые на снегу путают чаще всего. Слева и справа — аллюр без масштаба и крупный отпечаток с линейкой. Размеры типичные: у живого зверя они плавают.</p>
+        </header>
+
+        <div class="tablist" role="tablist" aria-label="Пары похожих следов" data-animate>
+          <button class="tab is-active" type="button" role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true">Лисица и собака</button>
+          <button class="tab" type="button" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1">Заяц-беляк и белка</button>
+          <button class="tab" type="button" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">Ворона и сорока</button>
+        </div>
+
+        <div class="tab-panel is-active" role="tabpanel" id="panel-0" aria-labelledby="tab-0" data-animate>
+          <div class="duel" id="duel-0"></div>
+          <ul class="diffs">
+            <li>Лисица ставит лапы почти в одну линию и «шьёт» снег ниткой. Собака виляет: её след рисует зигзаг, лапы часто стоят парами, а не след в след.</li>
+            <li>Отпечаток лисицы овальный, подушечки собраны плотно, когтей обычно не видно — они втянуты. У собаки след круглее, а впереди пальцев остаются чёрточки когтей.</li>
+            <li>Размер сам по себе не судья: крупная лисица и небольшая собака могут совпасть в сантиметрах. Смотрите на строчку хода.</li>
+          </ul>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden>
+          <div class="duel" id="duel-1"></div>
+          <ul class="diffs">
+            <li>У беляка в прыжке длинные задние лапы обгоняют передние. На снегу впереди два крупных овала, позади два маленьких, часто один за другим.</li>
+            <li>Белка меньше: вся группа отпечатков умещается в ладонь. Её передние лапки ставятся рядом, почти поперёк хода, а не гуськом.</li>
+            <li>Рядом с зайцем ищите погрыз коры осины. Белка оставляет шелуху шишек и более мелкую, частую строчку по комлям.</li>
+          </ul>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+          <div class="duel" id="duel-2"></div>
+          <ul class="diffs">
+            <li>Ворона шагает. Отпечатки идут по одному, средний палец часто прочерчивает за собой короткую борозду.</li>
+            <li>Сорока прыгает. Следы лежат парами — левая и правая лапа рядом, — а между парами пустой промежуток.</li>
+            <li>У сороки отпечаток мельче и собраннее, без длинного росчерка среднего пальца, который выдаёт вороний шаг.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="day" id="day">
+      <div class="wrap day-grid">
+        <div class="day-copy" data-animate>
+          <p class="kicker">Биостанция · 03</p>
+          <h2>День на лыжне и у печи</h2>
+          <p class="lede">Экскурсия идёт из деревни Дмитровка. Широкие охотничьи лыжи подгоняют на месте, крепления простые и садятся на любую зимнюю обувь.</p>
+          <ol class="timeline">
+            <li>
+              <time datetime="11:00">11:00–11:20</time>
+              <p>Сбор на Биостанции в д. Дмитровка, подбор широких охотничьих лыж (выдаются всем участникам бесплатно).</p>
+            </li>
+            <li>
+              <time datetime="11:30">11:30–14:30</time>
+              <p>Лыжная прогулка с зоологом по заповедному лесу и бобровым протокам (3–4 км в неторопливом темпе, чтение следов, погрызов и снежных лунок).</p>
+            </li>
+            <li>
+              <time datetime="14:30">14:30–16:00</time>
+              <p>Возвращение в тепло, ароматный чай и традиционный обед из русской печки по старинным рецептам (по желанию).</p>
+            </li>
+          </ol>
+          <p class="day-note">Перед выходом на биостанции коротко рассказывают, как читать снег, и наливают чай: если приехали раньше, не сидите в машине. Темп лыжни около 2 км/ч. В печи, если бронируете обед: солянка, пирог с капустой, курица с гарниром и компот. Для поста — кислые щи с грибами и драники.</p>
+          <p class="day-note">Адрес: Талдомский городской округ, деревня Дмитровка, дом 34. В навигаторе ищите дом, а не слова «Журавлиная родина» — так маршрут уводит в болото. <a href="https://yandex.ru/navi/?whatshere%5Bpoint%5D=37.741202%2C56.749822&amp;whatshere%5Bzoom%5D=18&amp;lang=ru&amp;from=navi" target="_blank" rel="noopener">Точка в Яндекс Навигаторе</a>, координаты 56°45′0.25″ с.ш., 37°44′28.69″ в.д.</p>
+        </div>
+        <figure class="day-photo" data-animate>
+          <img src="images/stove-tea.jpg" alt="Интерьер избы на биостанции: побелённая русская печь с огнём, дымящийся самовар и кружки травяного чая на деревянном столе" width="1200" height="675" loading="lazy">
+          <figcaption>После мороза — печь, самовар и травяной чай.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="signup" id="signup">
+      <div class="wrap">
+        <header class="section-head" data-animate>
+          <p class="kicker kicker-deep">Сборы · 04</p>
+          <h2>Собери рюкзак следопыта</h2>
+          <p class="lede">Отметьте, что уже лежит в рюкзаке. Письмо ниже можно отправить как есть: заказник записывает людей по почте и просит не присылать фамилии и номера машин.</p>
+        </header>
+
+        <div class="signup-grid">
+          <div data-animate>
+            <ul class="pack-list" id="pack-list">
+              <li>
+                <button type="button" aria-pressed="false">
+                  <span class="tick" aria-hidden="true"></span>
+                  <span><strong>Тёплая многослойная одежда.</strong> Куртка, штаны, шапка и шарф. Обувь зимняя, высокая и непромокаемая: в низких кроссовках на лыжню не пускают.</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" aria-pressed="false">
+                  <span class="tick" aria-hidden="true"></span>
+                  <span><strong>Запасные варежки.</strong> Детям лучше три пары: на морозе они промокают раньше, чем заканчивается маршрут. После лыжни пригодится сменная тёплая обувь.</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" aria-pressed="false">
+                  <span class="tick" aria-hidden="true"></span>
+                  <span><strong>Термос.</strong> На тропе остановок у кафе нет. Горячее из дома выручает, даже если на биостанции нальют чай.</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" aria-pressed="false">
+                  <span class="tick" aria-hidden="true"></span>
+                  <span><strong>Наличные на обед.</strong> Чай с плюшками и обед из печи — по желанию, их лучше назвать уже в письме. Экскурсию, чай и обед можно собрать в любом сочетании.</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" aria-pressed="false">
+                  <span class="tick" aria-hidden="true"></span>
+                  <span><strong>Базовый навык хода на лыжах.</strong> Подходит взрослым и детям от 7 лет, которые держат равновесие и не падают на каждом шаге. Малышам нужны свои лёгкие лыжи: станционные лесные широкие и для них тяжелы.</span>
+                </button>
+              </li>
+            </ul>
+            <p class="pack-count" id="pack-count">Собрано 0 из 5</p>
+
+            <div class="terms">
+              <h3>Условия участия</h3>
+              <ul>
+                <li>Дни: 3, 4, 5, 6, 7, 8 и 9 января 2027 года. Заезд с 11:00 до 11:20, начало в 11:30, отъезд около 16:00.</li>
+                <li>Экскурсия — 1500 ₽ с человека, вместе с лекцией, лыжами и биноклем по желанию. Чай — 500 ₽, обед — 900 ₽. Дети до 5 лет включительно, если едут со своими лыжами: экскурсия и еда вместе 500 ₽.</li>
+                <li>За чай и обед просят полную предоплату. Если отказаться до 1 января включительно, её возвращают.</li>
+                <li>Группа сборная, обычно 10–20 человек. Отдельной экскурсии «только для своей семьи» нет.</li>
+                <li>Собаки на биостанцию и на лыжню не допускаются. Костры, сбор растений и громкая музыка в заказнике запрещены.</li>
+                <li>До Дмитровки добираетесь сами: своего автобуса у заказника нет. Стоянка — за биостанцией, во двор не заезжают.</li>
+              </ul>
+            </div>
+          </div>
+
+          <form class="booking glass-light" id="booking" data-animate>
+            <h3>Письмо на биостанцию</h3>
+            <p class="form-lead">Кнопка откроет почту с готовым текстом на <a href="mailto:info@craneland.ru">info@craneland.ru</a>. Рядом — копия в буфер, если почтовая программа не запустилась.</p>
+
+            <label class="field">
+              <span>День экскурсии</span>
+              <select id="date" name="date" required>
+                <option value="">Выберите дату</option>
+                <option value="3 января 2027, воскресенье">3 января, воскресенье</option>
+                <option value="4 января 2027, понедельник">4 января, понедельник</option>
+                <option value="5 января 2027, вторник">5 января, вторник</option>
+                <option value="6 января 2027, среда">6 января, среда</option>
+                <option value="7 января 2027, четверг">7 января, четверг</option>
+                <option value="8 января 2027, пятница">8 января, пятница</option>
+                <option value="9 января 2027, суббота">9 января, суббота</option>
+              </select>
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span>Взрослых</span>
+                <input id="adults" name="adults" type="number" min="0" max="12" value="2" inputmode="numeric">
+              </label>
+              <label class="field">
+                <span>Детей</span>
+                <input id="children" name="children" type="number" min="0" max="12" value="0" inputmode="numeric">
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Псевдоним для списка группы</span>
+              <input id="nick" name="nick" type="text" maxlength="40" placeholder="Например, Лесная или семья К." autocomplete="off" required>
+            </label>
+
+            <fieldset class="meals">
+              <legend>В письмо, по желанию</legend>
+              <label><input type="checkbox" id="want-tea" checked> Чай с плюшками, 500 ₽</label>
+              <label><input type="checkbox" id="want-lunch"> Обед из русской печи, 900 ₽</label>
+            </fieldset>
+
+            <div class="form-actions">
+              <a class="btn btn-amber" id="send-mail" href="mailto:info@craneland.ru?subject=%D0%97%D0%B0%D0%BF%D0%B8%D1%81%D1%8C%20%D0%BD%D0%B0%20%D1%8D%D0%BA%D1%81%D0%BA%D1%83%D1%80%D1%81%D0%B8%D1%8E%20%C2%AB%D0%A1%D0%BB%D0%B5%D0%B4%D1%8B%20%D0%BD%D0%B0%20%D1%81%D0%BD%D0%B5%D0%B3%D1%83%C2%BB">Сформировать письмо-заявку</a>
+              <button class="btn btn-line" type="button" id="copy-mail">Скопировать текст</button>
+            </div>
+            <p class="form-status" id="form-status" role="status"></p>
+
+            <h4>Так будет выглядеть письмо</h4>
+            <pre class="letter" id="letter"></pre>
+            <p class="form-fine">Ответ приходит не сразу: у заказника нет колл-центра. Если письма нет три дня, на сайте просят позвонить или отправить СМС на <a href="tel:+79161300306">+7 916 130-03-06</a> с 9 до 17. Расписание дублируется на <a href="https://www.craneland.ru/?page_id=8364" target="_blank" rel="noopener">странице «Следы на снегу»</a>.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p class="footer-brand">Заказник «Журавлиная Родина»</p>
+        <p>Дубненская низина, Талдомский городской округ Московской области. Зимние экскурсии проводит научное сообщество заказника.</p>
+      </div>
+      <div>
+        <p><a href="mailto:info@craneland.ru">info@craneland.ru</a></p>
+        <p><a href="https://www.craneland.ru/?page_id=8358" target="_blank" rel="noopener">Все экскурсии на craneland.ru</a></p>
+        <p><a href="#top">Наверх, к лесу</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
