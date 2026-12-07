@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Следы на снегу — рождественские лыжные экскурсии</title>
   <meta name="description" content="Рождественские лыжные экскурсии «Следы на снегу» в заказнике «Журавлиная Родина», 3–9 января 2027. Биостанция Дмитровка: чай, лыжня с зоологом и обед из русской печи.">
   <meta name="theme-color" content="#0F1D2E">
@@ -559,13 +559,24 @@
   </main>
 
   <dialog class="lightbox" id="lightbox" aria-label="Фотография">
-    <button class="lightbox-close" type="button" id="lightbox-close">Закрыть</button>
-    <button class="lightbox-nav lightbox-prev" type="button" id="lightbox-prev" aria-label="Предыдущее фото">‹</button>
-    <figure class="lightbox-frame">
-      <img id="lightbox-img" alt="">
-      <figcaption id="lightbox-cap"></figcaption>
-    </figure>
-    <button class="lightbox-nav lightbox-next" type="button" id="lightbox-next" aria-label="Следующее фото">›</button>
+    <button class="lightbox-close" type="button" id="lightbox-close">Закрыть ✕</button>
+    <div class="lightbox-card">
+      <figure class="lightbox-frame">
+        <img id="lightbox-img" alt="">
+        <figcaption id="lightbox-cap"></figcaption>
+      </figure>
+      <div class="lightbox-bar">
+        <button class="lightbox-nav lightbox-prev" type="button" id="lightbox-prev">
+          <span class="lightbox-arrow" aria-hidden="true">‹</span>
+          <span class="lightbox-word">Назад</span>
+        </button>
+        <p class="lightbox-count" id="lightbox-count" aria-live="polite">1 / 1</p>
+        <button class="lightbox-nav lightbox-next" type="button" id="lightbox-next">
+          <span class="lightbox-word">Вперёд</span>
+          <span class="lightbox-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </div>
   </dialog>
 
   <footer class="site-footer">

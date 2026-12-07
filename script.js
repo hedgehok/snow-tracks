@@ -35,12 +35,15 @@ function setupLightbox() {
   const dialog = document.getElementById("lightbox");
   const image = document.getElementById("lightbox-img");
   const caption = document.getElementById("lightbox-cap");
+  const count = document.getElementById("lightbox-count");
   const closeBtn = document.getElementById("lightbox-close");
   const prevBtn = document.getElementById("lightbox-prev");
   const nextBtn = document.getElementById("lightbox-next");
   if (!dialog || !dialog.showModal) return;
   const shots = [...document.querySelectorAll("#meet .shot-open, #stories .shot-open")];
   let index = 0;
+  let swipe = null;
+  let suppressClick = false;
 
   function visibleShots() {
     return shots.filter((button) => !button.closest("[hidden]"));
@@ -57,7 +60,9 @@ function setupLightbox() {
     const figure = list[index].closest("figure");
     const text = figure ? figure.querySelector("figcaption") : null;
     caption.textContent = text ? text.textContent.replace(/\s+/g, " ").trim() : source.alt;
+    count.textContent = `${index + 1} / ${list.length}`;
     if (!dialog.open) dialog.showModal();
+    document.body.classList.add("lightbox-open");
   }
 
   shots.forEach((button) => {
@@ -72,8 +77,16 @@ function setupLightbox() {
   prevBtn.addEventListener("click", () => show(index - 1));
   nextBtn.addEventListener("click", () => show(index + 1));
   closeBtn.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    document.body.classList.remove("lightbox-open");
+  });
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    if (event.target.closest("button, img, figcaption, .lightbox-count")) return;
+    dialog.close();
   });
   dialog.addEventListener("keydown", (event) => {
     if (event.key === "ArrowRight") {
@@ -84,6 +97,23 @@ function setupLightbox() {
       show(index - 1);
     }
   });
+  dialog.addEventListener("touchstart", (event) => {
+    if (!dialog.open || event.touches.length !== 1) return;
+    if (event.target.closest("button")) return;
+    const touch = event.touches[0];
+    swipe = { x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+  dialog.addEventListener("touchend", (event) => {
+    if (!swipe) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - swipe.x;
+    const dy = touch.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return;
+    suppressClick = true;
+    show(dx < 0 ? index + 1 : index - 1);
+    setTimeout(() => { suppressClick = false; }, 400);
+  }, { passive: true });
 }
 
 function setupPack() {
