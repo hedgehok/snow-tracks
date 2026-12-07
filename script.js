@@ -35,18 +35,54 @@ function setupLightbox() {
   const dialog = document.getElementById("lightbox");
   const image = document.getElementById("lightbox-img");
   const caption = document.getElementById("lightbox-cap");
+  const closeBtn = document.getElementById("lightbox-close");
+  const prevBtn = document.getElementById("lightbox-prev");
+  const nextBtn = document.getElementById("lightbox-next");
   if (!dialog || !dialog.showModal) return;
-  document.querySelectorAll(".shot-open").forEach((button) => {
+  const shots = [...document.querySelectorAll("#meet .shot-open, #stories .shot-open")];
+  let index = 0;
+
+  function visibleShots() {
+    return shots.filter((button) => !button.closest("[hidden]"));
+  }
+
+  function show(next) {
+    const list = visibleShots();
+    if (!list.length) return;
+    index = (next + list.length) % list.length;
+    const source = list[index].querySelector("img");
+    if (!source) return;
+    image.src = source.currentSrc || source.src;
+    image.alt = source.alt;
+    const figure = list[index].closest("figure");
+    const text = figure ? figure.querySelector("figcaption") : null;
+    caption.textContent = text ? text.textContent.replace(/\s+/g, " ").trim() : source.alt;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  shots.forEach((button) => {
+    const source = button.querySelector("img");
+    if (source && source.alt) button.setAttribute("aria-label", `Открыть фото: ${source.alt}`);
     button.addEventListener("click", () => {
-      const source = button.querySelector("img");
-      if (!source) return;
-      image.src = source.currentSrc || source.src;
-      image.alt = source.alt;
-      const figure = button.closest("figure");
-      const text = figure ? figure.querySelector("figcaption") : null;
-      caption.textContent = text ? text.textContent.replace(/\s+/g, " ").trim() : source.alt;
-      dialog.showModal();
+      const list = visibleShots();
+      show(Math.max(0, list.indexOf(button)));
     });
+  });
+
+  prevBtn.addEventListener("click", () => show(index - 1));
+  nextBtn.addEventListener("click", () => show(index + 1));
+  closeBtn.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      show(index + 1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      show(index - 1);
+    }
   });
 }
 
@@ -88,14 +124,63 @@ function syncLunch() {
   note.hidden = !locked;
 }
 
-function buildLetter() {
-  const date = document.getElementById("date").value;
+function money(value) {
+  return `${value.toLocaleString("ru-RU")} ₽`;
+}
+
+function quote() {
   const adults = readCount("adults");
   const children = readCount("children");
-  const nick = document.getElementById("nick").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
-  const notes = document.getElementById("notes").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 400);
+  const small = readCount("small");
+  const regular = adults + children;
   const tea = document.getElementById("want-tea").checked;
   const lunch = document.getElementById("want-lunch").checked && !lunchLocked();
+  const excursion = regular * 1500;
+  const smallSum = small * 500;
+  const teaSum = tea ? regular * 500 : 0;
+  const lunchSum = lunch ? regular * 900 : 0;
+  return {
+    adults,
+    children,
+    small,
+    regular,
+    tea,
+    lunch,
+    excursion,
+    smallSum,
+    teaSum,
+    lunchSum,
+    prepay: teaSum + lunchSum,
+    total: excursion + smallSum + teaSum + lunchSum
+  };
+}
+
+function paintQuote(bill) {
+  const lines = document.getElementById("quote-lines");
+  const rows = [
+    `Экскурсия, ${bill.regular} × 1 500 ₽: ${money(bill.excursion)}`,
+    `Дети до 5 лет, ${bill.small} × 500 ₽: ${money(bill.smallSum)}`
+  ];
+  rows.push(bill.tea
+    ? `Чай, ${bill.regular} × 500 ₽: ${money(bill.teaSum)}`
+    : "Чай: не бронируем");
+  rows.push(bill.lunch
+    ? `Обед, ${bill.regular} × 900 ₽: ${money(bill.lunchSum)}`
+    : "Обед: не бронируем");
+  lines.replaceChildren(...rows.map((text) => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
+  document.getElementById("quote-total").textContent = money(bill.total);
+  document.getElementById("quote-prepay").textContent = money(bill.prepay);
+}
+
+function buildLetter() {
+  const date = document.getElementById("date").value;
+  const nick = document.getElementById("nick").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
+  const notes = document.getElementById("notes").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 400);
+  const bill = quote();
   const lines = [
     "Добрый день!",
     "",
@@ -103,13 +188,18 @@ function buildLetter() {
     "",
     `Псевдоним: ${nick || "—"}`,
     `Дата: ${date || "—"}, сбор на Биостанции с 11:00 до 11:20.`,
-    `Взрослых: ${adults}`,
-    `Детей: ${children}`,
-    `Всего: ${adults + children}`,
-    `Чай с плюшками (500 ₽): ${tea ? "да" : "не бронируем"}`,
-    `Обед из русской печи (900 ₽): ${lunch ? "да" : "не бронируем"}`
+    `Взрослых: ${bill.adults}`,
+    `Детей от 6 лет: ${bill.children}`,
+    `Детей до 5 лет включительно (свои лыжи, 500 ₽ за всё): ${bill.small}`,
+    `Всего: ${bill.adults + bill.children + bill.small}`,
+    `Экскурсия 1 500 ₽ × ${bill.regular}: ${money(bill.excursion)}`,
+    `Дети до 5 лет, 500 ₽ за экскурсию и еду × ${bill.small}: ${money(bill.smallSum)}`,
+    `Чай с плюшками (500 ₽): ${bill.tea ? `да, ${bill.regular} чел. — ${money(bill.teaSum)}` : "не бронируем"}`,
+    `Обед из русской печи (900 ₽): ${bill.lunch ? `да, ${bill.regular} чел. — ${money(bill.lunchSum)}` : "не бронируем"}`,
+    `Итого: ${money(bill.total)}`,
+    `Предоплата за чай и обед: ${money(bill.prepay)}. Возвращается при отказе до 1 января включительно.`
   ];
-  if (children > 0) lines.push("Дети от 7 лет и умеют ходить на лыжах.");
+  if (bill.children > 0) lines.push("Дети от 6 лет умеют ходить на лыжах.");
   if (lunchLocked()) lines.push("На 6 января обед уже закрыт, прошу записать без обеда.");
   if (notes) lines.push(`Примечания: ${notes}`);
   lines.push("", "ФИО и номер машины не указываю.", "", nick || "Участник");
@@ -120,7 +210,7 @@ function validate() {
   const status = document.getElementById("form-status");
   const date = document.getElementById("date");
   const nick = document.getElementById("nick");
-  const total = readCount("adults") + readCount("children");
+  const total = readCount("adults") + readCount("children") + readCount("small");
   if (!date.value) {
     status.textContent = "Выберите день с 3 по 9 января.";
     date.focus();
@@ -198,6 +288,7 @@ function setupForm() {
   const status = document.getElementById("form-status");
   const paint = () => {
     syncLunch();
+    paintQuote(quote());
     letter.textContent = buildLetter();
   };
   form.addEventListener("input", paint);

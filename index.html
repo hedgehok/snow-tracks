@@ -31,6 +31,7 @@
       <a href="#day">День</a>
       <a href="#stories">Хроники</a>
       <a href="#pack">Сборы</a>
+      <a href="#route">Дорога</a>
       <a href="#seats">Места</a>
     </nav>
   </header>
@@ -295,7 +296,7 @@
             <div>
               <h3>Экстрим в −36 °C, январь 2017</h3>
               <p>5–8 января 2017 года синоптики не подвели: было и −17, и −30, и −36. Мороз укоротил лыжню и спрятал часть птиц. Зато хрустел снег, а ночью в саду Биостанции трещали деревья.</p>
-              <p>После маршрута группа съела два горшка рассольника на куриных потрошках с перловкой, горшок кислых щей с грибами и 45 куриных ножек. Плюс большой пирог с капустой и два больших пирога с чёрной смородиной. Снимок рядом — «Снега много» с другого январского выезда, не с того мороза.</p>
+              <p>После маршрута группа съела два горшка рассольника на куриных потрошках с перловкой, горшок кислых щей с грибами и 45 куриных ножек. Плюс большой пирог с капустой и два больших пирога с чёрной смородиной. В январе сугробы в заказнике встают стеной, и широкая лыжня идёт по этому снегу, пока на нём ещё читается каждый след.</p>
             </div>
           </article>
 
@@ -385,6 +386,29 @@
       </div>
     </section>
 
+    <section class="route" id="route">
+      <div class="wrap">
+        <header class="section-head" data-animate>
+          <p class="kicker">Дорога</p>
+          <h2>Как добраться и где остановиться</h2>
+          <p class="lede">Биостанция стоит в деревне Дмитровка. Своего автобуса у заказника нет: доезжаете сами.</p>
+        </header>
+        <div class="route-layout">
+          <aside class="route-alert" data-animate>
+            <p class="route-alert-label">В навигаторе вбивать строго</p>
+            <p class="route-alert-address">Талдомский г.о., д. Дмитровка, д. 34</p>
+            <p>По названию «Журавлиная родина» навигатор уводит в болото. Ищите дом, не заказник. Координаты 56°45′0.25″ с.ш., 37°44′28.69″ в.д.</p>
+            <a class="btn btn-amber" href="https://yandex.ru/maps/?ll=37.741202%2C56.749822&amp;z=16&amp;pt=37.741202%2C56.749822&amp;l=map" target="_blank" rel="noopener">Открыть точку в Яндекс Картах</a>
+          </aside>
+          <div class="route-notes" data-animate>
+            <h3>Стоянка и ночлег</h3>
+            <p><strong>Стоянка — за Биостанцией.</strong> Во двор не заезжайте: там разворачиваются и переодеваются.</p>
+            <p>Если хотите остаться на выходные, а на экскурсию приехать только утром, можно забронировать гостевой дом или гостиницу в Талдомском городском округе неподалёку.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="seats" id="seats">
       <div class="wrap">
         <header class="section-head" data-animate>
@@ -443,6 +467,26 @@
           </table>
         </div>
 
+        <div class="faq" data-animate>
+          <h3>Частые вопросы</h3>
+          <details>
+            <summary>Нужно ли брать свои лыжи?</summary>
+            <p>Нет. На Биостанции выдают широкие лесные лыжи под любую зимнюю обувь, крепления самые простые. Свои лёгкие лыжи нужны малышам: станционные для них тяжелы. Детям до 5 лет включительно свои лыжи обязательны — тогда экскурсия и еда вместе стоят 500 ₽.</p>
+          </details>
+          <details>
+            <summary>Что будет при сильном морозе?</summary>
+            <p>Маршрут сокращается, но встреча и обед из печи проходят по плану: чай, лекция в Музее болот и возвращение в тепло остаются.</p>
+          </details>
+          <details>
+            <summary>Можно ли приехать с собакой?</summary>
+            <p>Нет. Правила заказника это запрещают: собаку не берут ни на Биостанцию, ни на лыжню.</p>
+          </details>
+          <details>
+            <summary>Кто проводит экскурсию?</summary>
+            <p>Научные сотрудники заказника и зоологи Дружины охраны природы биофака МГУ.</p>
+          </details>
+        </div>
+
         <form class="booking glass-light" id="booking" data-animate>
           <h3>Письмо на Биостанцию</h3>
           <p class="form-lead">Кнопка откроет почту с готовым текстом на <a href="mailto:info@craneland.ru">info@craneland.ru</a>. Фамилию и номер машины заказник просит не присылать: в списке остаётся псевдоним.</p>
@@ -461,15 +505,26 @@
             </select>
           </label>
 
-          <div class="field-row">
+          <div class="field-row field-row-3">
             <label class="field">
               <span>Взрослых</span>
               <input id="adults" name="adults" type="number" min="0" max="12" value="2" inputmode="numeric">
             </label>
             <label class="field">
-              <span>Детей</span>
+              <span>Детей от 6 лет</span>
               <input id="children" name="children" type="number" min="0" max="12" value="0" inputmode="numeric">
             </label>
+            <label class="field">
+              <span>Детей до 5 лет включительно (со своими лыжами, 500 ₽ за всё)</span>
+              <input id="small" name="small" type="number" min="0" max="12" value="0" inputmode="numeric">
+            </label>
+          </div>
+
+          <div class="quote" id="quote" aria-live="polite">
+            <p class="quote-total"><span>Всего за всех</span> <strong id="quote-total">0 ₽</strong></p>
+            <ul class="quote-lines" id="quote-lines"></ul>
+            <p class="quote-prepay"><span>Предоплата за чай и обед</span> <strong id="quote-prepay">0 ₽</strong></p>
+            <p class="quote-note">Предоплата за чай и обед возвращается, если отказаться до 1 января включительно. У детей до 5 лет еда уже входит в 500 ₽ и отдельно не считается.</p>
           </div>
 
           <label class="field">
@@ -503,14 +558,14 @@
     </section>
   </main>
 
-  <dialog class="lightbox" id="lightbox">
-    <form method="dialog">
-      <button class="lightbox-close" type="submit" aria-label="Закрыть">Закрыть</button>
-    </form>
-    <figure>
+  <dialog class="lightbox" id="lightbox" aria-label="Фотография">
+    <button class="lightbox-close" type="button" id="lightbox-close">Закрыть</button>
+    <button class="lightbox-nav lightbox-prev" type="button" id="lightbox-prev" aria-label="Предыдущее фото">‹</button>
+    <figure class="lightbox-frame">
       <img id="lightbox-img" alt="">
       <figcaption id="lightbox-cap"></figcaption>
     </figure>
+    <button class="lightbox-nav lightbox-next" type="button" id="lightbox-next" aria-label="Следующее фото">›</button>
   </dialog>
 
   <footer class="site-footer">
