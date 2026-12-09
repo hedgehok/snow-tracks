@@ -540,6 +540,13 @@
             </label>
           </div>
 
+          <fieldset class="meals">
+            <legend>В письмо, по желанию</legend>
+            <label><input type="checkbox" id="want-tea" checked> Чай с плюшками, 500 ₽</label>
+            <label id="lunch-label"><input type="checkbox" id="want-lunch"> Обед из русской печи, 900 ₽</label>
+            <p class="lunch-note" id="lunch-note" hidden>6 января места с обедом закончились. В письме обед будет отмечен как «не бронируем».</p>
+          </fieldset>
+
           <div class="quote" id="quote" aria-live="polite">
             <p class="quote-total"><span>Всего за всех</span> <strong id="quote-total">0 ₽</strong></p>
             <ul class="quote-lines" id="quote-lines"></ul>
@@ -551,13 +558,6 @@
             <span>Псевдоним для списка группы</span>
             <input id="nick" name="nick" type="text" maxlength="40" placeholder="Например, Лесная или семья К." autocomplete="off" required>
           </label>
-
-          <fieldset class="meals">
-            <legend>В письмо, по желанию</legend>
-            <label><input type="checkbox" id="want-tea" checked> Чай с плюшками, 500 ₽</label>
-            <label id="lunch-label"><input type="checkbox" id="want-lunch"> Обед из русской печи, 900 ₽</label>
-            <p class="lunch-note" id="lunch-note" hidden>6 января места с обедом закончились. В письме обед будет отмечен как «не бронируем».</p>
-          </fieldset>
 
           <label class="field">
             <span>Примечания</span>

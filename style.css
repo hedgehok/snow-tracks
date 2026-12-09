@@ -108,11 +108,13 @@ button, textarea, input, select { font: inherit; }
 .brand {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 0.65rem;
   color: var(--cream);
   text-decoration: none;
   font-family: var(--serif);
   font-size: 1.35rem;
+  white-space: nowrap;
 }
 
 .brand-mark {
@@ -123,7 +125,7 @@ button, textarea, input, select { font: inherit; }
   box-shadow: 0 0 0 4px rgba(229, 142, 60, 0.2);
 }
 
-.site-nav { display: flex; gap: 1.15rem; }
+.site-nav { display: flex; flex-shrink: 0; gap: 1.15rem; }
 
 .site-nav a {
   color: var(--snow);
@@ -980,7 +982,7 @@ body.lightbox-open { overflow: hidden; }
   .day-photo img { height: 300px; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1020px) {
   .nav-toggle { display: inline-flex; align-items: center; justify-content: center; }
 
   .site-nav {
@@ -990,6 +992,7 @@ body.lightbox-open { overflow: hidden; }
     left: 12px;
     right: 12px;
     flex-direction: column;
+    flex-shrink: 1;
     gap: 0.2rem;
     z-index: 40;
     padding: 0.45rem;
@@ -1004,8 +1007,14 @@ body.lightbox-open { overflow: hidden; }
   .site-nav a { padding: 0.7rem 0.6rem; }
 
   .site-nav a.btn { align-self: flex-start; margin: 0.25rem 0.2rem; }
+}
 
+@media (max-width: 760px) {
   .hero { min-height: 100svh; }
+
+  .tablist { flex-wrap: wrap; overflow: visible; }
+
+  .day-photo figcaption { font-size: 1.25rem; padding: 1.8rem 1rem 0.9rem; }
 
   .hero h1 { font-size: clamp(2.55rem, 11vw, 3.4rem); }
 
@@ -1058,6 +1067,53 @@ body.lightbox-open { overflow: hidden; }
     min-height: 44px;
     text-align: left;
   }
+
+  .booking.glass-light { padding: 0.85rem 0.8rem; border-radius: 18px; }
+
+  .booking h3 { font-size: 1.7rem; margin: 0 0 0.35rem; }
+
+  .booking .form-lead { margin: 0 0 0.75rem; font-size: 0.9rem; line-height: 1.4; }
+
+  .booking .field { margin-bottom: 0.55rem; gap: 0.2rem; }
+
+  .booking .field-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+  }
+
+  .booking .field-row .field:last-child { grid-column: 1 / -1; }
+
+  .booking input:not([type="checkbox"]),
+  .booking select,
+  .booking textarea {
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .booking textarea { min-height: 68px; }
+
+  .booking .meals { margin: 0 0 0.7rem; padding: 0.55rem 0.7rem 0.45rem; }
+
+  .booking .meals label { margin: 0.25rem 0; }
+
+  .booking .quote { margin-bottom: 0.7rem; padding: 0.65rem 0.7rem; }
+
+  .booking .quote-total strong,
+  .booking .quote-prepay strong { font-size: 1.35rem; }
+
+  .booking .quote-lines { margin: 0.3rem 0; font-size: 0.88rem; }
+
+  .booking .quote-note { font-size: 0.8rem; line-height: 1.35; }
+
+  .booking .form-actions { margin-top: 0.2rem; gap: 0.5rem; }
+
+  .booking .form-actions .btn { width: 100%; min-height: 44px; padding: 0.55rem 0.85rem; }
+
+  .booking h4 { margin: 0.85rem 0 0.35rem; }
+
+  .booking .letter { padding: 0.7rem 0.75rem; font-size: 1.02rem; line-height: 1.35; }
+
+  .booking .form-fine { font-size: 0.82rem; }
 }
 
 @media (max-width: 768px) {
