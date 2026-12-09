@@ -133,6 +133,18 @@ button, textarea, input, select { font: inherit; }
 
 .site-nav a:hover { color: var(--amber); }
 
+.site-nav a.btn {
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.site-nav a.btn-amber,
+.site-nav a.btn-amber:hover {
+  color: #1a1208;
+}
+
 .nav-toggle {
   display: none;
   width: 44px;
@@ -984,6 +996,8 @@ body.lightbox-open { overflow: hidden; }
   .site-nav.is-open { display: flex; }
 
   .site-nav a { padding: 0.7rem 0.6rem; }
+
+  .site-nav a.btn { align-self: flex-start; margin: 0.25rem 0.2rem; }
 
   .hero { min-height: 100svh; }
 
