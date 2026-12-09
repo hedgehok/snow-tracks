@@ -99,7 +99,7 @@ function applyDays(html, days) {
   for (const seat of days.values()) {
     const row = new RegExp(
       `(<tr data-date="${seat.day} января 2027, [^"]*" data-lunch=")(open|closed)(">` +
-      `\\s*<th[\\s\\S]*?</th>\\s*<td>)[\\s\\S]*?(</td>\\s*<td>)[\\s\\S]*?(</td>)`
+      `\\s*<th[\\s\\S]*?</th>\\s*<td\\b[^>]*>)[\\s\\S]*?(</td>\\s*<td\\b[^>]*>)[\\s\\S]*?(</td>)`
     );
     if (!row.test(next)) throw new Error(`В таблице нет строки ${seat.day} января`);
     next = next.replace(row, (_, start, _lunch, mid, between, end) =>

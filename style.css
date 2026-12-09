@@ -1010,6 +1010,54 @@ body.lightbox-open { overflow: hidden; }
   .hero h1 { font-size: clamp(2.55rem, 11vw, 3.4rem); }
 
   .shot-wide { grid-column: auto; }
+
+  .seat-card {
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .seat-table { min-width: 0; }
+
+  .seat-table thead { display: none; }
+
+  .seat-table,
+  .seat-table tbody,
+  .seat-table tr,
+  .seat-table th,
+  .seat-table td { display: block; width: 100%; }
+
+  .seat-table tr {
+    margin-bottom: 0.65rem;
+    padding: 0.85rem 1rem 0.95rem;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 8px 22px rgba(15, 29, 46, 0.06);
+  }
+
+  .seat-table th,
+  .seat-table td {
+    padding: 0.2rem 0;
+    border: 0;
+  }
+
+  .seat-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin: 0.45rem 0 0.1rem;
+    color: #5c7184;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .seat-table button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
 }
 
 @media (max-width: 768px) {
