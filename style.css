@@ -582,7 +582,7 @@ button, textarea, input, select { font: inherit; }
 
 .seat-card {
   overflow-x: auto;
-  margin-bottom: 1.4rem;
+  margin-bottom: 0.45rem;
   background: white;
   border-radius: 20px;
   box-shadow: 0 10px 30px rgba(15, 29, 46, 0.06);
@@ -615,6 +615,12 @@ button, textarea, input, select { font: inherit; }
 .seat-table tbody tr:hover { background: rgba(124, 198, 254, 0.12); }
 
 .seat-table tbody tr.is-picked { background: rgba(229, 142, 60, 0.16); }
+
+.seat-updated {
+  margin: 0 0 1.3rem;
+  color: #5c7184;
+  font-size: 0.82rem;
+}
 
 .seat-table button {
   padding: 0;

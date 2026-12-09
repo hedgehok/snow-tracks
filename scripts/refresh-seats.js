@@ -73,6 +73,27 @@ function readDays(html) {
   return days;
 }
 
+function formatStamp(date) {
+  const formatted = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Europe/Moscow",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(date);
+  return `Обновлено ${formatted} мск`;
+}
+
+function applyStamp(html, label) {
+  const next = html.replace(
+    /(<p class="seat-updated">)[\s\S]*?(<\/p>)/,
+    `$1${escapeHtml(label)}$2`
+  );
+  if (!/<p class="seat-updated">/.test(html)) throw new Error("На странице нет подписи с датой обновления");
+  return next;
+}
+
 function applyDays(html, days) {
   let next = html;
   for (const seat of days.values()) {
@@ -94,7 +115,7 @@ async function main() {
   if (!response.ok) throw new Error(`Страница заказника ответила ${response.status}`);
   const days = readDays(await response.text());
   const current = fs.readFileSync(pagePath, "utf8");
-  const updated = applyDays(current, days);
+  const updated = applyStamp(applyDays(current, days), formatStamp(new Date()));
   if (updated === current) {
     console.log("Список мест не изменился.");
     return;
