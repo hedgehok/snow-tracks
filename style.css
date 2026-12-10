@@ -246,6 +246,12 @@ button, textarea, input, select { font: inherit; }
   color: #f4e7d4;
 }
 
+.hero h1 .hero-place {
+  display: block;
+  margin-top: 0.08em;
+  font-size: 1em;
+}
+
 .hero-lead {
   max-width: 40rem;
   color: #e7eef5;
