@@ -206,9 +206,16 @@ function paintQuote(bill) {
   document.getElementById("quote-prepay").textContent = money(bill.prepay);
 }
 
+function readPhone() {
+  const phone = document.getElementById("phone");
+  if (!phone) return "";
+  return phone.value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 24);
+}
+
 function buildLetter() {
   const date = document.getElementById("date").value;
   const nick = document.getElementById("nick").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
+  const phone = readPhone();
   const notes = document.getElementById("notes").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 400);
   const bill = quote();
   const lines = [
@@ -216,7 +223,10 @@ function buildLetter() {
     "",
     "Прошу записать на рождественскую экскурсию «Следы на снегу».",
     "",
-    `Псевдоним: ${nick || "—"}`,
+    `Псевдоним: ${nick || "—"}`
+  ];
+  if (phone) lines.push(`Телефон для связи: ${phone}`);
+  lines.push(
     `Дата: ${date || "—"}, сбор на Биостанции с 11:00 до 11:20.`,
     `Взрослых: ${bill.adults}`,
     `Детей от 6 лет: ${bill.children}`,
@@ -228,7 +238,7 @@ function buildLetter() {
     `Обед из русской печи (900 ₽): ${bill.lunch ? `да, ${bill.regular} чел. — ${money(bill.lunchSum)}` : "не бронируем"}`,
     `Итого: ${money(bill.total)}`,
     `Предоплата за чай и обед: ${money(bill.prepay)}. Возвращается при отказе до 1 января включительно.`
-  ];
+  );
   if (bill.children > 0) lines.push("Дети от 6 лет умеют ходить на лыжах.");
   if (lunchLocked()) lines.push("На 6 января обед уже закрыт, прошу записать без обеда.");
   if (notes) lines.push(`Примечания: ${notes}`);
@@ -249,6 +259,18 @@ function validate() {
   if (!nick.value.trim()) {
     status.textContent = "Укажите псевдоним: так заказник отмечает запись, без фамилии и номера машины.";
     nick.focus();
+    return false;
+  }
+  const phone = document.getElementById("phone");
+  const phoneValue = readPhone();
+  if (!phoneValue) {
+    status.textContent = "Укажите телефон для связи.";
+    phone.focus();
+    return false;
+  }
+  if (phoneValue.replace(/\D/g, "").length < 10) {
+    status.textContent = "В телефоне нужно хотя бы 10 цифр.";
+    phone.focus();
     return false;
   }
   if (total < 1) {

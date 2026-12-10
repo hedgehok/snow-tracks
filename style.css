@@ -661,6 +661,8 @@ button, textarea, input, select { font: inherit; }
 
 .field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.8rem; font-size: 0.92rem; }
 
+.field-hint { color: #5c7184; font-size: 0.82rem; line-height: 1.35; }
+
 .field-row { display: grid; grid-template-columns: 1fr; gap: 0.7rem; }
 
 .quote {
