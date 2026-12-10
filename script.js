@@ -188,9 +188,9 @@ function quote() {
 function paintQuote(bill) {
   const lines = document.getElementById("quote-lines");
   const rows = [
-    `Экскурсия, ${bill.regular} × 1 500 ₽: ${money(bill.excursion)}`,
-    `Дети до 5 лет, ${bill.small} × 500 ₽: ${money(bill.smallSum)}`
+    `Экскурсия, ${bill.regular} × 1 500 ₽: ${money(bill.excursion)}`
   ];
+  if (bill.small > 0) rows.push(`Дети до 5 лет, ${bill.small} × 500 ₽: ${money(bill.smallSum)}`);
   rows.push(bill.tea
     ? `Чай, ${bill.regular} × 500 ₽: ${money(bill.teaSum)}`
     : "Чай: не бронируем");
@@ -228,16 +228,20 @@ function buildLetter() {
   if (phone) lines.push(`Телефон для связи: ${phone}`);
   lines.push(
     `Дата: ${date || "—"}, сбор на Биостанции с 11:00 до 11:20.`,
-    `Взрослых: ${bill.adults}`,
-    `Детей от 6 лет: ${bill.children}`,
-    `Детей до 5 лет включительно (свои лыжи, 500 ₽ за всё): ${bill.small}`,
+    `Взрослых: ${bill.adults}`
+  );
+  if (bill.children > 0) lines.push(`Детей от 6 лет: ${bill.children}`);
+  if (bill.small > 0) lines.push(`Детей до 5 лет включительно (свои лыжи, 500 ₽ за всё): ${bill.small}`);
+  lines.push(
     `Всего: ${bill.adults + bill.children + bill.small}`,
-    `Экскурсия 1 500 ₽ × ${bill.regular}: ${money(bill.excursion)}`,
-    `Дети до 5 лет, 500 ₽ за экскурсию и еду × ${bill.small}: ${money(bill.smallSum)}`,
+    `Экскурсия 1 500 ₽ × ${bill.regular}: ${money(bill.excursion)}`
+  );
+  if (bill.small > 0) lines.push(`Дети до 5 лет, 500 ₽ за экскурсию и еду × ${bill.small}: ${money(bill.smallSum)}`);
+  lines.push(
     `Чай с плюшками (500 ₽): ${bill.tea ? `да, ${bill.regular} чел. — ${money(bill.teaSum)}` : "не бронируем"}`,
     `Обед из русской печи (900 ₽): ${bill.lunch ? `да, ${bill.regular} чел. — ${money(bill.lunchSum)}` : "не бронируем"}`,
     `Итого: ${money(bill.total)}`,
-    `Предоплата за чай и обед: ${money(bill.prepay)}. Возвращается при отказе до 1 января включительно.`
+    `Предоплата за чай и обед: ${money(bill.prepay)}. Возвращается при отказе за 24 часа до экскурсии.`
   );
   if (bill.children > 0) lines.push("Дети от 6 лет умеют ходить на лыжах.");
   if (lunchLocked()) lines.push("На 6 января обед уже закрыт, прошу записать без обеда.");

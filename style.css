@@ -657,6 +657,13 @@ button, textarea, input, select { font: inherit; }
 
 .form-lead, .booking h4 { color: #3c5164; }
 
+.booking .form-fine {
+  color: #5c7184;
+  font-size: 0.9rem;
+}
+
+.booking .form-fine a { color: #5c7184; white-space: nowrap; }
+
 .booking h4 {
   margin: 1.2rem 0 0.45rem;
   font-family: var(--sans);
@@ -1121,7 +1128,6 @@ body.lightbox-open { overflow: hidden; }
 
   .booking .letter { padding: 0.7rem 0.75rem; font-size: 1.02rem; line-height: 1.35; }
 
-  .booking .form-fine { font-size: 0.82rem; }
 }
 
 @media (max-width: 768px) {
