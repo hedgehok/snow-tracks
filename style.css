@@ -339,6 +339,99 @@ button, textarea, input, select { font: inherit; }
 
 .credit { margin: 1.3rem 0 0; }
 
+.quiz {
+  background: var(--snow);
+  color: var(--ink);
+  padding: 0 0 4.5rem;
+}
+
+.quiz-card,
+.quiz-result { max-width: 720px; }
+
+.quiz-progress {
+  margin: 0 0 0.7rem;
+  color: var(--ice-deep);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.quiz-shot {
+  margin: 0 0 1rem;
+  background: white;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(15, 29, 46, 0.06);
+}
+
+.quiz-shot img {
+  width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  background: #d7e3ee;
+}
+
+.quiz-shot figcaption {
+  padding: 0.55rem 0.95rem 0.75rem;
+  color: #5c7184;
+  font-size: 0.9rem;
+}
+
+.quiz-ask {
+  font-family: var(--serif);
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  line-height: 1.15;
+  margin: 0 0 0.9rem;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.quiz-choice {
+  min-height: 48px;
+  padding: 0.7rem 0.95rem;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 29, 46, 0.14);
+  background: white;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.quiz-choice:hover:not(:disabled) { border-color: var(--amber); }
+
+.quiz-choice:disabled { cursor: default; }
+
+.quiz-choice.is-right {
+  background: #e7f4ea;
+  border-color: #2c7a45;
+}
+
+.quiz-choice.is-wrong {
+  background: #fbeceb;
+  border-color: #a33b32;
+}
+
+.quiz-reveal { margin-top: 1rem; }
+
+.quiz-note {
+  margin: 0 0 0.85rem;
+  color: #3c5164;
+}
+
+.quiz-score {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  line-height: 1.1;
+  margin-bottom: 0.45rem;
+}
+
+.quiz-verdict { color: #3c5164; max-width: 36rem; }
+
 .tablist {
   display: flex;
   gap: 0.5rem;
@@ -1094,6 +1187,8 @@ body.lightbox-open { overflow: hidden; }
 
 @media (max-width: 760px) {
   .hero { min-height: 100svh; }
+
+  .quiz-options { grid-template-columns: 1fr; }
 
   .tablist { flex-wrap: wrap; overflow: visible; }
 

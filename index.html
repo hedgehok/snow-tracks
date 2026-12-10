@@ -29,6 +29,7 @@
     <nav class="site-nav" id="site-nav">
       <a class="btn-amber" style="border-radius: 999px; padding-left: 15px; padding-right: 15px;" href="#booking">Записаться на экскурсию</a>
       <a href="#meet">Встречи</a>
+      <a href="#quiz">Кто прошёл</a>
       <a href="#day">День</a>
       <a href="#stories">Хроники</a>
       <a href="#pack">Сборы</a>
@@ -203,6 +204,34 @@
         </div>
 
         <p class="credit">Фотографии заказника «Журавлиная Родина»: <a href="https://www.craneland.ru/?page_id=8364" target="_blank" rel="noopener">галерея экскурсии</a> и <a href="https://www.craneland.ru/?page_id=18164" target="_blank" rel="noopener">зимние хроники</a>.</p>
+      </div>
+    </section>
+
+    <section class="quiz" id="quiz">
+      <div class="wrap">
+        <header class="section-head" data-animate>
+          <p class="kicker kicker-deep">Кто прошёл</p>
+          <h2>Угадайте, кто здесь был</h2>
+          <p class="lede">Семь кадров с сайта заказника: следы, погрыз и хатка. На лыжне зоолог останавливается у таких же мест.</p>
+        </header>
+        <div class="quiz-card" id="quiz-card">
+          <p class="quiz-progress" id="quiz-progress">1 из 7</p>
+          <figure class="quiz-shot">
+            <img id="quiz-photo" src="images/real/lynx-tracks.jpg" alt="Цепочка круглых следов по заснеженной тропе среди сухого тростника" width="1200" height="900">
+            <figcaption id="quiz-credit" hidden></figcaption>
+          </figure>
+          <p class="quiz-ask" id="quiz-ask">Кто оставил эти следы?</p>
+          <div class="quiz-options" id="quiz-options" role="group" aria-label="Варианты ответа"></div>
+          <div class="quiz-reveal" id="quiz-reveal" hidden>
+            <p class="quiz-note" id="quiz-note" tabindex="-1"></p>
+            <button class="btn btn-amber" type="button" id="quiz-next">Дальше</button>
+          </div>
+        </div>
+        <div class="quiz-result" id="quiz-result" hidden>
+          <p class="quiz-score" id="quiz-score" tabindex="-1"></p>
+          <p class="quiz-verdict" id="quiz-verdict"></p>
+          <button class="btn btn-line" type="button" id="quiz-again">Ещё раз</button>
+        </div>
       </div>
     </section>
 

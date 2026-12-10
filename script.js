@@ -458,6 +458,174 @@ function setupChrome() {
   }
 }
 
+function setupQuiz() {
+  const card = document.getElementById("quiz-card");
+  const options = document.getElementById("quiz-options");
+  if (!card || !options) return;
+
+  const rounds = [
+    {
+      photo: "images/real/lynx-tracks.jpg",
+      width: 1200,
+      height: 900,
+      alt: "Цепочка круглых следов по заснеженной тропе среди сухого тростника",
+      ask: "Кто оставил эти следы?",
+      choices: ["Собака", "Рысь", "Заяц", "Лиса"],
+      answer: "Рысь",
+      note: "Круглые отпечатки без когтей. У лисы и собаки когти на снегу остаются."
+    },
+    {
+      photo: "images/real/fox-ditch.jpg",
+      width: 1200,
+      height: 800,
+      alt: "Прямая строчка следов вдоль заснеженной канавы",
+      ask: "Кто прошёл вдоль канавы?",
+      choices: ["Собака", "Лиса", "Волк", "Куница"],
+      answer: "Лиса",
+      note: "Прямая строчка: лиса держит лапу в комке. У собаки пальцы шире, след рыхлее."
+    },
+    {
+      photo: "images/real/otter-tracks.jpg",
+      width: 1200,
+      height: 800,
+      alt: "Цепочка следов по снегу замёрзшей поймы",
+      ask: "Чья это цепочка по пойме?",
+      choices: ["Норка", "Бобр", "Выдра", "Ондатра"],
+      answer: "Выдра",
+      note: "Такие следы ищут у кромки леса, где остаётся полынья."
+    },
+    {
+      photo: "images/real/redpoll-tracks.jpg",
+      width: 800,
+      height: 600,
+      alt: "Мелкие следы и тёмная шелуха у сухих стеблей на снегу",
+      ask: "Кто кормился у стеблей?",
+      choices: ["Большая синица", "Чечётка", "Серая куропатка", "Мышь"],
+      answer: "Чечётка",
+      note: "Мелкие птичьи лапки и шелуха семян. Зимой чечётки держатся так стайкой."
+    },
+    {
+      photo: "images/real/hare-gnaw.jpg",
+      width: 800,
+      height: 535,
+      alt: "Ветка со снятой корой лежит на снегу",
+      credit: "Фото В. Конторщикова.",
+      ask: "Кто снял кору?",
+      choices: ["Лось", "Бобр", "Заяц", "Белка"],
+      answer: "Заяц",
+      note: "Резцы прошлись по коре на уровне снега. У бобра срез похож на карандаш, лось обламывает ветки выше."
+    },
+    {
+      photo: "images/real/beaver-chips.jpg",
+      width: 800,
+      height: 600,
+      alt: "Светлая щепа и поваленный ствол у кромки льда",
+      ask: "Кто настругал щепу у проруби?",
+      choices: ["Дятел", "Заяц", "Бобр", "Лось"],
+      answer: "Бобр",
+      note: "Светлая щепа у кромки льда. Самого бобра зимой видят реже, чем эту работу."
+    },
+    {
+      photo: "images/real/beaver-lodge.jpg",
+      width: 720,
+      height: 540,
+      alt: "Заснеженная куча веток среди сухого тростника",
+      credit: "Фото В. Конторщикова и А. Макарова.",
+      ask: "Кто сложил эту кучу?",
+      choices: ["Ондатра", "Выдра", "Бобр", "Человек"],
+      answer: "Бобр",
+      note: "Хатка из веток под снегом. Зимой бобр почти не показывается и живёт внутри."
+    }
+  ];
+
+  const photo = document.getElementById("quiz-photo");
+  const credit = document.getElementById("quiz-credit");
+  const ask = document.getElementById("quiz-ask");
+  const progress = document.getElementById("quiz-progress");
+  const reveal = document.getElementById("quiz-reveal");
+  const note = document.getElementById("quiz-note");
+  const next = document.getElementById("quiz-next");
+  const result = document.getElementById("quiz-result");
+  const scoreNode = document.getElementById("quiz-score");
+  const verdict = document.getElementById("quiz-verdict");
+  const again = document.getElementById("quiz-again");
+
+  let index = 0;
+  let score = 0;
+  let locked = false;
+
+  function render() {
+    const round = rounds[index];
+    locked = false;
+    progress.textContent = `${index + 1} из ${rounds.length}`;
+    photo.src = round.photo;
+    photo.alt = round.alt;
+    photo.width = round.width;
+    photo.height = round.height;
+    credit.textContent = round.credit || "";
+    credit.hidden = !round.credit;
+    ask.textContent = round.ask;
+    options.replaceChildren();
+    round.choices.forEach((choice) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "quiz-choice";
+      button.textContent = choice;
+      button.addEventListener("click", () => choose(choice, button));
+      options.append(button);
+    });
+    reveal.hidden = true;
+  }
+
+  function choose(choice, button) {
+    if (locked) return;
+    locked = true;
+    const round = rounds[index];
+    if (choice === round.answer) score += 1;
+    [...options.children].forEach((node) => {
+      node.disabled = true;
+      if (node.textContent === round.answer) node.classList.add("is-right");
+      else if (node === button) node.classList.add("is-wrong");
+    });
+    note.textContent = round.note;
+    next.textContent = index === rounds.length - 1 ? "Итог" : "Дальше";
+    reveal.hidden = false;
+    note.focus();
+  }
+
+  function showResult() {
+    const total = rounds.length;
+    scoreNode.textContent = `Угадано ${score} из ${total}.`;
+    if (score === total) verdict.textContent = "Зоолог взял бы вас в голову группы.";
+    else if (score >= 5) verdict.textContent = "На лыжне это как раз и разбирают.";
+    else if (score >= 3) verdict.textContent = "Половину знаков уже видно. Остальное покажут на маршруте.";
+    else verdict.textContent = "На экскурсии у каждого такого места останавливаются.";
+    card.hidden = true;
+    result.hidden = false;
+    scoreNode.focus();
+  }
+
+  next.addEventListener("click", () => {
+    if (index === rounds.length - 1) showResult();
+    else {
+      index += 1;
+      render();
+    }
+  });
+
+  again.addEventListener("click", () => {
+    index = 0;
+    score = 0;
+    result.hidden = true;
+    card.hidden = false;
+    render();
+    ask.focus();
+  });
+
+  ask.tabIndex = -1;
+  render();
+}
+
 setupChrome();
 setupSnow();
 setupTabs();
@@ -465,3 +633,4 @@ setupLightbox();
 setupPack();
 setupSeats();
 setupForm();
+setupQuiz();
