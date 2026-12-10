@@ -759,6 +759,73 @@ button, textarea, input, select { font: inherit; }
 
 .route-notes p { color: #d5e2ee; }
 
+.route-notes a { color: var(--amber); }
+
+.lodging { margin-top: 1rem; }
+
+.lodge-home,
+.stay-list li {
+  padding: 1.15rem 1.2rem 1rem;
+  border-radius: 24px;
+  background: rgba(243, 247, 251, 0.06);
+  border: 1px solid rgba(243, 247, 251, 0.12);
+}
+
+.lodge-home {
+  border-color: rgba(229, 142, 60, 0.5);
+  background: rgba(229, 142, 60, 0.1);
+}
+
+.lodge-kicker {
+  margin: 0;
+  color: var(--amber);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.lodge-home h3 {
+  margin: 0.25rem 0 0.45rem;
+  color: var(--cream);
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+}
+
+.lodge-home p,
+.stay-list span { color: #d5e2ee; }
+
+.lodge-price { margin: 0.7rem 0 0; }
+
+.lodge-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0.75rem 0 0;
+}
+
+.lodge-links a { color: var(--amber); white-space: nowrap; }
+
+.lodge-links span { color: #f3e6d4; }
+
+.stay-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stay-list strong {
+  display: block;
+  color: var(--cream);
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.stay-list span { display: block; margin-top: 0.3rem; font-size: 0.95rem; }
+
 .faq { margin: 0 0 1.3rem; }
 
 .faq h3 { font-size: clamp(2rem, 3vw, 2.6rem); }
@@ -985,6 +1052,7 @@ body.lightbox-open { overflow: hidden; }
 @media (min-width: 760px) {
   .field-row-3 { grid-template-columns: 0.7fr 0.7fr 1.3fr; }
   .route-layout { grid-template-columns: 1.15fr 0.85fr; align-items: stretch; }
+  .stay-list { grid-template-columns: 1fr 1fr; }
   .shot-wide { grid-column: span 2; }
   .shot-wide img, .shot-wide .shot-open img { height: 360px; }
   .story { grid-template-columns: minmax(220px, 320px) 1fr; align-items: stretch; }

@@ -122,7 +122,7 @@ function setupPack() {
   function paint() {
     const on = buttons.filter((button) => button.getAttribute("aria-pressed") === "true").length;
     count.textContent = on === buttons.length
-      ? "Рюкзак собран. Можно писать на Биостанцию."
+      ? "Рюкзак собран. Можно писать на биостанцию."
       : `Собрано ${on} из ${buttons.length}`;
   }
   buttons.forEach((button) => {
@@ -227,7 +227,7 @@ function buildLetter() {
   ];
   if (phone) lines.push(`Телефон для связи: ${phone}`);
   lines.push(
-    `Дата: ${date || "—"}, сбор на Биостанции с 11:00 до 11:20.`,
+    `Дата: ${date || "—"}, сбор на биостанции с 11:00 до 11:20.`,
     `Взрослых: ${bill.adults}`
   );
   if (bill.children > 0) lines.push(`Детей от 6 лет: ${bill.children}`);
