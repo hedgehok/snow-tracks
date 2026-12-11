@@ -212,10 +212,10 @@
         <header class="section-head" data-animate>
           <p class="kicker kicker-deep">Кто прошёл</p>
           <h2>Угадайте, кто здесь был</h2>
-          <p class="lede">Семь кадров с сайта заказника: следы, погрыз и хатка. На лыжне зоолог останавливается у таких же мест.</p>
+          <p class="lede">Семь кадров с сайта заказника и один рождественский бонус. На лыжне зоолог останавливается у таких же мест.</p>
         </header>
         <div class="quiz-card" id="quiz-card">
-          <p class="quiz-progress" id="quiz-progress">1 из 7</p>
+          <p class="quiz-progress" id="quiz-progress">1 из 8</p>
           <figure class="quiz-shot">
             <img id="quiz-photo" src="images/real/lynx-tracks.jpg" alt="Цепочка круглых следов по заснеженной тропе среди сухого тростника" width="1200" height="900">
             <figcaption id="quiz-credit" hidden></figcaption>
@@ -230,6 +230,8 @@
         <div class="quiz-result" id="quiz-result" hidden>
           <p class="quiz-score" id="quiz-score" tabindex="-1"></p>
           <p class="quiz-verdict" id="quiz-verdict"></p>
+          <p class="quiz-greet">Зоологи биостанции и Заповедный Гринч поздравляют вас с Рождеством. Настоящие следы ждут на лыжне 3–9 января.</p>
+          <a class="btn btn-amber" href="#seats">Записаться на настоящую лыжню 3–9 января</a>
           <button class="btn btn-line" type="button" id="quiz-again">Ещё раз</button>
         </div>
       </div>
@@ -436,6 +438,11 @@
               </li>
             </ul>
             <p class="pack-count" id="pack-count">Собрано 0 из 7</p>
+            <aside class="grinch-pass" id="grinch-pass">
+              <p class="grinch-pass-title">Лесной фейсконтроль от Гринча</p>
+              <img id="grinch-pass-img" src="images/grinch-inspector.png" alt="Заповедный Гринч в красном шарфе стоит на широких лыжах и смотрит в лупу" width="720" height="960">
+              <p class="grinch-bubble" id="grinch-pass-line">Так-так! Опять городские в кедах с голыми лодыжками в мой заповедный лес собрались? Не пущу на лыжню, пока рюкзак не соберёте!</p>
+            </aside>
             <p class="care-note">Если едете с ребёнком с особенностями развития, напишите об этом в письме.</p>
           </div>
           <div class="terms" data-animate>
@@ -731,6 +738,14 @@
       </div>
     </div>
   </footer>
+
+  <aside class="grinch-float" id="grinch-float">
+    <button class="grinch-float-x" id="grinch-float-close" type="button" aria-label="Скрыть реплику">×</button>
+    <p class="grinch-float-line" id="grinch-float-line">Я в сугробе. Если что — пирог с капустой мой.</p>
+    <button class="grinch-float-face" id="grinch-float-face" type="button" aria-label="Послушать Заповедного Гринча">
+      <img src="images/grinch-peek.png" alt="" width="640" height="640">
+    </button>
+  </aside>
 
   <script src="script.js" defer></script>
 </body>

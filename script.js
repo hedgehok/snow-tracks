@@ -119,11 +119,45 @@ function setupLightbox() {
 function setupPack() {
   const buttons = [...document.querySelectorAll("#pack-list button")];
   const count = document.getElementById("pack-count");
+  const pass = document.getElementById("grinch-pass");
+  const passImg = document.getElementById("grinch-pass-img");
+  const passLine = document.getElementById("grinch-pass-line");
+  const passLines = [
+    "Так-так! Опять городские в кедах с голыми лодыжками в мой заповедный лес собрались? Не пущу на лыжню, пока рюкзак не соберёте!",
+    "Уже теплее, но варежек маловато. В Дмитровке январский мороз щиплется, это вам не у батареи сидеть!",
+    "Почти готовы! Только собаку дома оставьте и термос не забудьте — в лесу кафешек нет!",
+    "Одобрено лесным ворчуном! Снаряжение идеальное. Встречаемся у русской печки — но пирог с капустой чур мой!"
+  ];
+  function passText(on) {
+    if (on === 0) return passLines[0];
+    if (on <= 3) return passLines[1];
+    if (on < buttons.length) return passLines[2];
+    return passLines[3];
+  }
   function paint() {
     const on = buttons.filter((button) => button.getAttribute("aria-pressed") === "true").length;
     count.textContent = on === buttons.length
       ? "Рюкзак собран. Можно писать на биостанцию."
       : `Собрано ${on} из ${buttons.length}`;
+    if (!pass || !passImg || !passLine) return;
+    const ready = on === buttons.length;
+    pass.classList.toggle("is-ready", ready);
+    passLine.textContent = passText(on);
+    const nextSrc = ready ? "images/grinch-pies.png" : "images/grinch-inspector.png";
+    const nextAlt = ready
+      ? "Заповедный Гринч улыбается с пирогом из печки и кружкой чая"
+      : "Заповедный Гринч в красном шарфе стоит на широких лыжах и смотрит в лупу";
+    if (passImg.getAttribute("src") === nextSrc) return;
+    const swap = () => {
+      passImg.src = nextSrc;
+      passImg.alt = nextAlt;
+      passImg.style.opacity = "1";
+    };
+    if (reduceMotion) swap();
+    else {
+      passImg.style.opacity = "0";
+      window.setTimeout(swap, 180);
+    }
   }
   buttons.forEach((button) => {
     button.addEventListener("click", () => {
@@ -132,6 +166,7 @@ function setupPack() {
       paint();
     });
   });
+  paint();
 }
 
 function readCount(id) {
@@ -385,7 +420,7 @@ function setupSnow() {
     canvas.width = Math.max(1, rect.width * ratio);
     canvas.height = Math.max(1, rect.height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const count = reduceMotion ? 28 : Math.round(rect.width / 14);
+    const count = reduceMotion ? 18 : Math.round(rect.width / 22);
     flakes = Array.from({ length: count }, () => ({
       x: Math.random() * rect.width,
       y: Math.random() * rect.height,
@@ -398,7 +433,7 @@ function setupSnow() {
     if (!running) return;
     const rect = canvas.getBoundingClientRect();
     ctx.clearRect(0, 0, rect.width, rect.height);
-    ctx.fillStyle = "rgba(255,255,255,0.82)";
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
     flakes.forEach((flake) => {
       ctx.beginPath();
       ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
@@ -535,6 +570,23 @@ function setupQuiz() {
       choices: ["Ондатра", "Выдра", "Бобр", "Человек"],
       answer: "Бобр",
       note: "Хатка из веток под снегом. Зимой бобр почти не показывается и живёт внутри."
+    },
+    {
+      photo: "images/grinch-tracks.jpg",
+      width: 1280,
+      height: 720,
+      alt: "Цепочка крупных зелёных следов на заснеженной тропе ведёт к избе с тёплым светом, рядом лежит красный шарф",
+      credit: "Рождественский бонус от зоологов: эти странные следы заметили накануне праздников прямо у тропы к Биостанции. Кто здесь прошёл?",
+      ask: "Кто здесь прошёл?",
+      stack: true,
+      choices: [
+        "Заповедный Гринч (шёл на запах пирогов из русской печки)",
+        "Редкий талдомский йети в валенках",
+        "Крупный барсук, перепутавший январь с апрелем",
+        "Лось в вязаных носках"
+      ],
+      answer: "Заповедный Гринч (шёл на запах пирогов из русской печки)",
+      note: "Верно! Это Заповедный Гринч — единственный в Подмосковье зелёный ворчун. В Красную книгу он не занесён, но каждый январь выходит из чащи на аромат солянки и пирогов с капустой. Охотничьи лыжи ему не нужны — он ходит по насту в своих мохнатых лапах!"
     }
   ];
 
@@ -565,6 +617,7 @@ function setupQuiz() {
     credit.textContent = round.credit || "";
     credit.hidden = !round.credit;
     ask.textContent = round.ask;
+    options.classList.toggle("is-stack", Boolean(round.stack));
     options.replaceChildren();
     round.choices.forEach((choice) => {
       const button = document.createElement("button");
@@ -597,8 +650,8 @@ function setupQuiz() {
     const total = rounds.length;
     scoreNode.textContent = `Угадано ${score} из ${total}.`;
     if (score === total) verdict.textContent = "Зоолог взял бы вас в голову группы.";
-    else if (score >= 5) verdict.textContent = "На лыжне это как раз и разбирают.";
-    else if (score >= 3) verdict.textContent = "Половину знаков уже видно. Остальное покажут на маршруте.";
+    else if (score >= 6) verdict.textContent = "На лыжне это как раз и разбирают.";
+    else if (score >= 4) verdict.textContent = "Половину знаков уже видно. Остальное покажут на маршруте.";
     else verdict.textContent = "На экскурсии у каждого такого места останавливаются.";
     card.hidden = true;
     result.hidden = false;
@@ -626,6 +679,80 @@ function setupQuiz() {
   render();
 }
 
+function setupGrinch() {
+  const float = document.getElementById("grinch-float");
+  const line = document.getElementById("grinch-float-line");
+  const face = document.getElementById("grinch-float-face");
+  const close = document.getElementById("grinch-float-close");
+  if (!float || !line || !face || !close) return;
+
+  const sectionLines = new Map([
+    ["meet", "Рысь и сычика они высматривают… А зелёного и пушистого в упор не видят!"],
+    ["day", "В 14:30 обед из русской печки? Ладно, ради солянки я готов потерпеть туристов."],
+    ["stories", "В −36 °C я сам из берлоги носа не кажу, а эти 45 куриных ножек съели!"],
+    ["seats", "Только не занимайте все даты, мне тоже лыжи подгонять надо!"]
+  ]);
+  const jokes = [
+    "Широкие лыжи — это хорошо. На узких я в первый же сугроб сажусь.",
+    "Пирог с капустой уже в печи. Если опоздаете, останется только запах.",
+    "В лесу тихо, пока кто-нибудь не достанет термос.",
+    "Сычика видно. Меня — нет. Я за ёлкой.",
+    "Наст держит. Городские кеды — нет.",
+    "Солянка важнее маршрута. Это я как зоолог говорю.",
+    "Шарф красный не для красоты. В сугробе меня иначе не найти."
+  ];
+  let lastJoke = -1;
+  let sectionNow = "";
+
+  function showLine(text) {
+    if (text) line.textContent = text;
+    line.hidden = false;
+    close.hidden = false;
+  }
+
+  close.addEventListener("click", () => {
+    line.hidden = true;
+    close.hidden = true;
+  });
+  face.addEventListener("click", () => {
+    let pick = Math.floor(Math.random() * jokes.length);
+    if (pick === lastJoke) pick = (pick + 1) % jokes.length;
+    lastJoke = pick;
+    showLine(jokes[pick]);
+  });
+
+  const booking = document.getElementById("booking");
+  if (!("IntersectionObserver" in window)) return;
+  if (booking) {
+    const bookWatch = new IntersectionObserver(([entry]) => {
+      float.classList.toggle("is-aside", entry.isIntersecting);
+    }, { threshold: 0.12 });
+    bookWatch.observe(booking);
+  }
+  const seen = new Map();
+  const sectionWatch = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      seen.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+    });
+    let best = "";
+    let bestRatio = 0.18;
+    seen.forEach((ratio, id) => {
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        best = id;
+      }
+    });
+    if (best !== sectionNow) {
+      sectionNow = best;
+      if (best) showLine(sectionLines.get(best));
+    }
+  }, { threshold: [0.2, 0.45, 0.7] });
+  sectionLines.forEach((_, id) => {
+    const section = document.getElementById(id);
+    if (section) sectionWatch.observe(section);
+  });
+}
+
 setupChrome();
 setupSnow();
 setupTabs();
@@ -634,3 +761,4 @@ setupPack();
 setupSeats();
 setupForm();
 setupQuiz();
+setupGrinch();
