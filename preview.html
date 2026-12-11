@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заповедный Гринч — стикеры для Telegram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #d7e3ee;
+      --ink: #1c2c3a;
+      --muted: #4d6274;
+      --card: rgba(255, 255, 255, 0.72);
+      --line: rgba(28, 44, 58, 0.08);
+    }
+
+    body.night {
+      color-scheme: dark;
+      --bg: #0e1621;
+      --ink: #e7eef6;
+      --muted: #9eb0c2;
+      --card: rgba(23, 33, 46, 0.92);
+      --line: rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Nunito, "Segoe UI", sans-serif;
+    }
+
+    .wrap { width: min(1100px, calc(100% - 28px)); margin: 0 auto; padding: 28px 0 48px; }
+
+    header { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; justify-content: space-between; margin-bottom: 22px; }
+
+    h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.3rem); letter-spacing: -0.03em; }
+
+    p { margin: 6px 0 0; color: var(--muted); max-width: 46rem; }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: #e58e3c;
+      color: #1c140c;
+      font: 800 1rem Nunito, sans-serif;
+      cursor: pointer;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 10px 10px 12px;
+    }
+
+    img { width: 100%; height: auto; display: block; }
+
+    figcaption { margin-top: 6px; }
+
+    strong { display: block; font-size: 0.98rem; }
+
+    .emoji { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+
+    .emoji b { color: var(--ink); font-size: 1.25rem; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Заповедный Гринч</h1>
+        <p>Двадцать стикеров 512×512 из папки <code>stickers_ready</code>. Для бота @Stickers берите эмодзи под картинкой.</p>
+      </div>
+      <button type="button" id="theme">Ночной чат</button>
+    </header>
+    <div class="grid" id="grid"></div>
+  </div>
+  <script>
+    const stickers = [
+      ["01-hello.png", "В Дмитровку!", "👋"],
+      ["02-skis.png", "Встаю на лыжи", "🎿"],
+      ["03-snowdrift.png", "Ой, сугроб!", "❄️"],
+      ["04-tracks.png", "Кто прошёл?!", "🐾"],
+      ["05-owl.png", "Тихо, сычик!", "🦉"],
+      ["06-solyanka.png", "Пора на солянку!", "🍲"],
+      ["07-frost.png", "Мороз −36 °C!", "🥶"],
+      ["08-boots.png", "Где гамаши?!", "👢"],
+      ["09-wax.png", "Нагадал журавля!", "🕯️"],
+      ["10-ok.png", "Одобрено!", "👍"],
+      ["11-navigator.png", "Навигатор увёл!", "🗺️"],
+      ["12-chicken.png", "45 ножек мои!", "🍗"],
+      ["13-beaver.png", "Бобёр одобряет", "🦫"],
+      ["14-binoculars.png", "Вижу птичку!", "🐦"],
+      ["15-pie.png", "Пирог чур мой!", "🥧"],
+      ["16-nodog.png", "Собакам нельзя!", "🚫"],
+      ["17-book.png", "Это лисица!", "🦊"],
+      ["18-sleep.png", "Умотался на лыжне", "😴"],
+      ["19-fasting.png", "Постное меню!", "🥞"],
+      ["20-christmas.png", "С Рождеством!", "🎄"]
+    ];
+
+    const grid = document.getElementById("grid");
+    stickers.forEach(([file, title, emoji]) => {
+      const card = document.createElement("article");
+      card.innerHTML = `<img src="stickers_ready/${file}" alt="${title}" width="512" height="512"><figcaption><strong>${title}</strong><p class="emoji">Эмодзи для @Stickers: <b>${emoji}</b></p></figcaption>`;
+      grid.appendChild(card);
+    });
+
+    const button = document.getElementById("theme");
+    button.addEventListener("click", () => {
+      const night = document.body.classList.toggle("night");
+      button.textContent = night ? "Светлый чат" : "Ночной чат";
+    });
+  </script>
+</body>
+</html>
