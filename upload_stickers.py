@@ -7,10 +7,28 @@ import urllib.error
 import urllib.request
 import uuid
 
-# ================= НАСТРОЙКИ =================
-BOT_TOKEN = "462773667:AAHfJcEo57DNiZ-7RZ3e_ASHW6uln61C5gw"
-BOT_USERNAME = "hedgehokbot"  # Например: craneland_helper_bot
-USER_ID = 123046906  # Ваш числовой Telegram ID (можно узнать у @userinfobot)
+def load_env_file(path: str) -> None:
+    """Подхватывает локальный .env. Уже заданные переменные окружения не перетирает."""
+    if not os.path.isfile(path):
+        return
+    with open(path, "r", encoding="utf-8") as env_file:
+        for line in env_file:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key:
+                os.environ.setdefault(key, value)
+
+
+load_env_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+
+# Все три значения лежат в .env рядом со скриптом. Этот файл в git не входит.
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "").strip()
+USER_ID = os.environ.get("USER_ID", "").strip()
 
 PACK_SHORT_NAME = f"craneland_grinch_by_{BOT_USERNAME}"
 PACK_TITLE = "Заповедный Гринч: Журавлиная Родина"
@@ -79,8 +97,12 @@ def send_multipart_request(method: str, fields: dict, files: dict) -> dict:
 
 
 def main():
-    if "ВСТАВЬТЕ" in BOT_TOKEN or "username_" in BOT_USERNAME:
-        print("ОШИБКА: Заполните BOT_TOKEN, BOT_USERNAME и USER_ID в начале скрипта!")
+    missing = [name for name in ("BOT_TOKEN", "BOT_USERNAME", "USER_ID") if not os.environ.get(name, "").strip()]
+    if missing:
+        print("ОШИБКА: в .env не хватает " + ", ".join(missing) + ".")
+        return
+    if not USER_ID.isdigit():
+        print("ОШИБКА: USER_ID должен быть числом, без кавычек и пробелов.")
         return
 
     parsed_stickers = parse_stickers_from_preview(PREVIEW_HTML)
