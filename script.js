@@ -1,6 +1,25 @@
 document.documentElement.classList.add("js");
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const METRIKA_ID = 115165632;
+
+function reach(goal, params) {
+  if (typeof ym !== "function") return;
+  if (params) ym(METRIKA_ID, "reachGoal", goal, params);
+  else ym(METRIKA_ID, "reachGoal", goal);
+}
+
+function bookingParams() {
+  const bill = quote();
+  return {
+    date: document.getElementById("date").value,
+    adults: bill.adults,
+    children: bill.children,
+    small: bill.small,
+    tea: bill.tea ? "да" : "нет",
+    lunch: bill.lunch ? "да" : "нет"
+  };
+}
 
 function setupTabs() {
   const tabs = [...document.querySelectorAll("[role='tab']")];
@@ -350,6 +369,12 @@ function mailto(letter) {
 function setupSeats() {
   const date = document.getElementById("date");
   const rows = [...document.querySelectorAll(".seat-table tbody tr")];
+  let pickedDate = "";
+  function trackDate(value) {
+    if (!value || value === pickedDate) return;
+    pickedDate = value;
+    reach("seat_date", { date: value });
+  }
   function mark() {
     rows.forEach((row) => row.classList.toggle("is-picked", row.dataset.date === date.value));
     syncLunch();
@@ -358,6 +383,7 @@ function setupSeats() {
     const choose = () => {
       date.value = row.dataset.date;
       mark();
+      trackDate(date.value);
       date.dispatchEvent(new Event("input", { bubbles: true }));
       const form = document.getElementById("booking");
       form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
@@ -368,7 +394,10 @@ function setupSeats() {
       choose();
     });
   });
-  date.addEventListener("change", mark);
+  date.addEventListener("change", () => {
+    mark();
+    trackDate(date.value);
+  });
 }
 
 function setupForm() {
@@ -395,6 +424,7 @@ function setupForm() {
     status.textContent = copied
       ? "Текст скопирован. Открываю почту на info@craneland.ru."
       : "Открываю почту. Если программа не запустилась, скопируйте письмо ниже.";
+    reach("booking_mail", bookingParams());
     window.location.href = href;
   });
   copyBtn.addEventListener("click", async () => {
@@ -402,6 +432,7 @@ function setupForm() {
     const text = buildLetter();
     letter.textContent = text;
     const copied = await copyText(text);
+    reach("booking_copy", bookingParams());
     status.textContent = copied
       ? "Текст заявки скопирован. Вставьте его в письмо на info@craneland.ru."
       : "Не удалось скопировать автоматически. Выделите текст письма ниже.";
@@ -656,6 +687,7 @@ function setupQuiz() {
     card.hidden = true;
     result.hidden = false;
     scoreNode.focus();
+    reach("quiz_done", { score, total });
   }
 
   next.addEventListener("click", () => {
@@ -674,6 +706,9 @@ function setupQuiz() {
     render();
     ask.focus();
   });
+
+  const sticker = document.querySelector(".btn-telegram");
+  if (sticker) sticker.addEventListener("click", () => reach("sticker_pack"));
 
   ask.tabIndex = -1;
   render();
