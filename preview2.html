@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заповедный Гринч — стикеры для Telegram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #d7e3ee;
+      --ink: #1c2c3a;
+      --muted: #4d6274;
+      --card: rgba(255, 255, 255, 0.72);
+      --line: rgba(28, 44, 58, 0.08);
+    }
+
+    body.night {
+      color-scheme: dark;
+      --bg: #0e1621;
+      --ink: #e7eef6;
+      --muted: #9eb0c2;
+      --card: rgba(23, 33, 46, 0.92);
+      --line: rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Nunito, "Segoe UI", sans-serif;
+    }
+
+    .wrap { width: min(1100px, calc(100% - 28px)); margin: 0 auto; padding: 28px 0 48px; }
+
+    header { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; justify-content: space-between; margin-bottom: 22px; }
+
+    h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.3rem); letter-spacing: -0.03em; }
+
+    p { margin: 6px 0 0; color: var(--muted); max-width: 46rem; }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: #e58e3c;
+      color: #1c140c;
+      font: 800 1rem Nunito, sans-serif;
+      cursor: pointer;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 10px 10px 12px;
+    }
+
+    img { width: 100%; height: auto; display: block; }
+
+    figcaption { margin-top: 6px; }
+
+    strong { display: block; font-size: 0.98rem; }
+
+    .emoji { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+
+    .emoji b { color: var(--ink); font-size: 1.25rem; letter-spacing: 0.04em; }
+  </style>
+  <!-- Yandex.Metrika counter -->
+  <script>
+    (function(m,e,t,r,i,k,a){
+      m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+      m[i].l=1*new Date();
+      for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+      k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a);
+    })(window, document, "script", "https://mc.yandex.ru/metrika/tag.js?id=115165632", "ym");
+    ym(115165632, "init", {ssr:true, webvisor:true, clickmap:true, accurateTrackBounce:true, trackLinks:true});
+  </script>
+  <!-- /Yandex.Metrika counter -->
+</head>
+<body>
+  <noscript><div><img src="https://mc.yandex.ru/watch/115165632" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Заповедный Гринч</h1>
+        <p>Двадцать два стикера 512×512 из папки <code>stickers_new</code>. Для бота @Stickers берите эмодзи под картинкой.</p>
+      </div>
+      <button type="button" id="theme">Ночной чат</button>
+    </header>
+    <div class="grid" id="grid"></div>
+  </div>
+  <script>
+    const stickers = [
+      ["01_ne_karkay.png", "Не каркай!", "☝️ 🐦‍⬛"],
+      ["02_s_lyubovyu.png", "С любовью!", "😘 ❤️"],
+      ["03_ne_nashel_rys.png", "Опять без рыси...", "😤 😡"],
+      ["04_v_pokhod.png", "В поход!", "🎒 🗺️"],
+      ["05_hohot.png", "АХАХА!", "😁 😂 😄"],
+      ["06_horosho_kak.png", "Хорошо как!", "☺️ 😊 ☕"],
+      ["07_ne_ponyal_flamingo.png", "Не понял...", "😳 🦩"],
+      ["08_vseh_opredelil.png", "А я всех определил!", "😝 😜 😋"],
+      ["09_teplo.png", "Тепло!", "🔥 🪵"],
+      ["10_klass.png", "Класс!", "👍 ✨"],
+      ["11_nichego_ne_ponyal.png", "Ничего не понял", "🙂‍↔️ 🤷"],
+      ["12_oy_ne_mogu.png", "Ой, не могу!", "🤣 😆"],
+      ["13_vecherinka.png", "Вечеринка!", "🎉 🎸"],
+      ["14_ty_molodets.png", "Ты молодец!", "👍 🌟"],
+      ["15_spravilsya.png", "Справился!", "😎 🏆"],
+      ["16_ukral_rozhdestvo.png", "Украл Рождество!", "🤡 🎄"],
+      ["17_izuchayu_ptits.png", "Изучаю птиц", "👀 🔭"],
+      ["18_etogo_ne_videli.png", "Этого вы ещё не видели!", "😏 🔍"],
+      ["19_ogo_skolko_sledov.png", "Ого, сколько следов!", "🤯 🐾"],
+      ["20_bylo_skuchno.png", "Было скучно", "🥱 💤"],
+      ["21_tishe_v_lesu.png", "Тише в лесу!", "🤫 🌲"],
+      ["22_pokazhite_sycha.png", "Ну, покажите сыча...", "🫤 😐 😑"]
+    ];
+
+    const grid = document.getElementById("grid");
+    stickers.forEach(([file, title, emoji]) => {
+      const card = document.createElement("article");
+      card.innerHTML = `<img src="stickers_new/${file}" alt="${title}" width="512" height="512"><figcaption><strong>${title}</strong><p class="emoji">Эмодзи для @Stickers: <b>${emoji}</b></p></figcaption>`;
+      grid.appendChild(card);
+    });
+
+    const button = document.getElementById("theme");
+    button.addEventListener("click", () => {
+      const night = document.body.classList.toggle("night");
+      button.textContent = night ? "Светлый чат" : "Ночной чат";
+    });
+  </script>
+</body>
+</html>
