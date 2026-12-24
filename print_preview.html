@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заповедный Гринч — проверка печатных листов</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #d7e3ee;
+      --ink: #1c2c3a;
+      --muted: #4d6274;
+      --card: rgba(255, 255, 255, 0.78);
+      --line: rgba(28, 44, 58, 0.1);
+      --accent: #e58e3c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Nunito, "Segoe UI", sans-serif;
+    }
+
+    .wrap { width: min(1280px, calc(100% - 28px)); margin: 0 auto; padding: 24px 0 40px; }
+
+    header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; margin-bottom: 16px; }
+
+    h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.03em; }
+
+    p { margin: 6px 0 0; color: var(--muted); max-width: 52rem; }
+
+    .toolbar, .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .group span { color: var(--muted); font-size: 0.92rem; margin-right: 4px; }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 9px 14px;
+      background: #e7eef4;
+      color: var(--ink);
+      font: 800 0.95rem Nunito, sans-serif;
+      cursor: pointer;
+    }
+
+    button.active { background: var(--accent); color: #1c140c; }
+
+    .meta {
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .meta b { color: var(--ink); }
+
+    .stage {
+      background: #9aafc0;
+      border-radius: 18px;
+      padding: 18px;
+      overflow: auto;
+      min-height: 70vh;
+    }
+
+    .sheet {
+      position: relative;
+      margin: 0 auto;
+      background: white;
+      box-shadow: 0 10px 30px rgba(20, 32, 44, 0.18);
+    }
+
+    .sheet img, .sheet svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .sheet svg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .sheet.actual {
+      width: max-content;
+    }
+
+    .sheet.actual img, .sheet.actual svg {
+      width: auto;
+      height: auto;
+    }
+
+    .hint { margin-top: 10px; color: var(--muted); font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Печать и плоттерная резка</h1>
+        <p>Проверка листов из <code>print_stickers</code> перед отправкой в типографию. Контур реза совпадает с внешней границей белой подложки.</p>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="group">
+        <span>Лист</span>
+        <span>А5</span>
+      </div>
+      <div class="group">
+        <span>Стикер</span>
+        <span>5 см</span>
+      </div>
+      <div class="group">
+        <button type="button" id="cutToggle" class="active">Линия реза</button>
+        <button type="button" id="actualToggle">100% (1:1)</button>
+      </div>
+      <div class="group" id="pager">
+        <button type="button" id="prevSheet">←</button>
+        <span id="sheetLabel">Лист 1</span>
+        <button type="button" id="nextSheet">→</button>
+      </div>
+    </div>
+
+    <div class="meta" id="meta"></div>
+    <div class="stage" id="stage">
+      <div class="sheet" id="sheet">
+        <img id="printImage" alt="Печатный лист">
+        <svg id="cutOverlay" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+    <p class="hint" id="hint"></p>
+  </div>
+
+  <script src="print_stickers/manifest.js"></script>
+  <script>
+    const manifest = window.PRINT_MANIFEST;
+    const state = { format: "A5", size: 5, sheet: 0, cut: true, actual: false };
+
+    const printImage = document.getElementById("printImage");
+    const cutOverlay = document.getElementById("cutOverlay");
+    const sheetBox = document.getElementById("sheet");
+    const meta = document.getElementById("meta");
+    const hint = document.getElementById("hint");
+    const sheetLabel = document.getElementById("sheetLabel");
+
+    function layout() {
+      return manifest.layouts[`${state.format}-${state.size}`];
+    }
+
+    function setActive(groupId, attr, value) {
+      document.querySelectorAll(`#${groupId} button`).forEach((button) => {
+        button.classList.toggle("active", button.dataset[attr] === String(value));
+      });
+    }
+
+    function renderOverlay(sheet, format) {
+      const page = manifest.formats[format];
+      cutOverlay.setAttribute("viewBox", `0 0 ${page.width_mm} ${page.height_mm}`);
+      cutOverlay.setAttribute("width", page.width_px);
+      cutOverlay.setAttribute("height", page.height_px);
+      cutOverlay.innerHTML = "";
+      if (!state.cut) return;
+      sheet.contours.forEach((contour) => {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const d = contour.map((point, index) => `${index ? "L" : "M"} ${point[0]} ${point[1]}`).join(" ") + " Z";
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#e23b3b");
+        path.setAttribute("stroke-width", "0.45");
+        path.setAttribute("stroke-dasharray", "1.6 1.1");
+        path.setAttribute("stroke-linejoin", "round");
+        cutOverlay.appendChild(path);
+      });
+    }
+
+    function render() {
+      const current = layout();
+      const page = manifest.formats[state.format];
+      if (state.sheet >= current.sheets.length) state.sheet = 0;
+      const sheet = current.sheets[state.sheet];
+      printImage.src = sheet.printPng;
+      printImage.width = page.width_px;
+      printImage.height = page.height_px;
+      sheetBox.classList.toggle("actual", state.actual);
+      if (!state.actual) {
+        sheetBox.style.width = "min(100%, 920px)";
+      } else {
+        sheetBox.style.width = `${page.width_px}px`;
+      }
+      renderOverlay(sheet, state.format);
+      sheetLabel.textContent = `Лист ${sheet.index} из ${current.sheets.length}`;
+      meta.innerHTML = `
+        <span>Формат <b>${state.format}</b> · ${page.width_mm}×${page.height_mm} мм · ${page.width_px}×${page.height_px} px</span>
+        <span>Стикер <b>${state.size} см</b> · исходник ${manifest.stickerPx} px · <b>${current.stickerDpi} DPI</b></span>
+        <span>Печать листа <b>${manifest.dpi} DPI</b> · свободная раскладка · до ${current.perSheet} шт. на лист · поля ${current.marginMm} мм · зазор ${current.gapMm} мм</span>
+      `;
+      hint.textContent = state.actual
+        ? "Режим 1:1: один пиксель листа равен одному пикселю экрана. Прокрутите лист, чтобы проверить мелкий шрифт и край обводки."
+        : "Лист вписан в окно. Включите 100% (1:1), чтобы проверить резкость без масштабирования браузера.";
+      document.getElementById("cutToggle").classList.toggle("active", state.cut);
+      document.getElementById("actualToggle").classList.toggle("active", state.actual);
+    }
+
+    document.getElementById("cutToggle").addEventListener("click", () => {
+      state.cut = !state.cut;
+      render();
+    });
+
+    document.getElementById("actualToggle").addEventListener("click", () => {
+      state.actual = !state.actual;
+      render();
+    });
+
+    document.getElementById("prevSheet").addEventListener("click", () => {
+      const total = layout().sheets.length;
+      state.sheet = (state.sheet + total - 1) % total;
+      render();
+    });
+
+    document.getElementById("nextSheet").addEventListener("click", () => {
+      const total = layout().sheets.length;
+      state.sheet = (state.sheet + 1) % total;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
