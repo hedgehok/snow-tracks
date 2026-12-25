@@ -8,21 +8,24 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageCms, ImageDraw
 from scipy import ndimage
 from scipy.signal import fftconvolve
 
 ROOT = Path(__file__).resolve().parent
 HD = ROOT / "stickers_print_hd"
 OUT = ROOT / "print_stickers"
+ICC_PATH = ROOT / "profiles" / "ISOcoated_v2_300_eci.icc"
 
 DPI = 300
 MM_PER_INCH = 25.4
 PX_PER_MM = DPI / MM_PER_INCH
 PT_PER_MM = 72 / MM_PER_INCH
-MARGIN_MM = 7.0
-GAP_MM = 3.0
-MARK_KEEPOUT_MM = 10.0
+MARGIN_MM = 10.0
+GAP_MM = 10.0
+BLEED_MM = 3.0
+MARK_KEEPOUT_MM = 12.0
+MAX_TAC = 270.0
 STICKER_PX = 1024
 SIZES_CM = (5,)
 DEFAULT_SIZE_CM = 5
@@ -39,12 +42,62 @@ A5_ROW_GAP_MM = 3.2
 A5_ANGLES = (0.0,)
 
 CUT_RGB = (255, 0, 255)
-CUT_STROKE_PT = 0.25
+CUT_STROKE_PT = 0.216
 CUT_STROKE_MM = CUT_STROKE_PT / PT_PER_MM
+_CMYK_TRANSFORM = None
 
 
 def mm_to_px(mm):
     return mm * PX_PER_MM
+
+
+def disk(radius):
+    axis = np.arange(-radius, radius + 1)
+    yy, xx = np.meshgrid(axis, axis, indexing="ij")
+    return (xx * xx + yy * yy) <= radius * radius
+
+
+def cmyk_transform():
+    global _CMYK_TRANSFORM
+    if _CMYK_TRANSFORM is None:
+        if not ICC_PATH.exists():
+            raise SystemExit(f"Нет профиля FOGRA39: {ICC_PATH}")
+        srgb = ImageCms.createProfile("sRGB")
+        fogra = ImageCms.getOpenProfile(str(ICC_PATH))
+        _CMYK_TRANSFORM = ImageCms.buildTransformFromOpenProfiles(
+            srgb,
+            fogra,
+            "RGB",
+            "CMYK",
+            renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
+        )
+    return _CMYK_TRANSFORM
+
+
+def limit_tac(cmyk, max_tac=MAX_TAC):
+    arr = np.array(cmyk, dtype=np.float32)
+    limit = max_tac * 255.0 / 100.0
+    total = arr.sum(axis=2)
+    over = total > limit
+    if np.any(over):
+        cmy_sum = arr[:, :, :3].sum(axis=2)
+        allowed = np.maximum(limit - arr[:, :, 3], 0.0)
+        scale = np.ones_like(total)
+        need = over & (cmy_sum > 0)
+        scale[need] = np.minimum(1.0, allowed[need] / cmy_sum[need])
+        arr[:, :, 0] *= scale
+        arr[:, :, 1] *= scale
+        arr[:, :, 2] *= scale
+        still = arr.sum(axis=2) > limit
+        if np.any(still):
+            arr[still, 3] = np.maximum(0.0, limit - arr[still, :3].sum(axis=1))
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "CMYK")
+
+
+def to_print_cmyk(image):
+    rgb = image.convert("RGB")
+    converted = ImageCms.applyTransform(rgb, cmyk_transform())
+    return limit_tac(converted)
 
 
 def list_stickers():
@@ -238,18 +291,61 @@ def new_sheet(fmt):
     return Image.new("RGB", (page["width_px"], page["height_px"]), (255, 255, 255))
 
 
+def whiten_transparent(sticker):
+    arr = np.array(sticker.convert("RGBA"))
+    arr[arr[:, :, 3] == 0, :3] = 255
+    return Image.fromarray(arr, "RGBA")
+
+
+def flatten_on_white(sticker):
+    arr = np.array(sticker.convert("RGBA")).astype(np.float32)
+    alpha = arr[:, :, 3:4] / 255.0
+    rgb = arr[:, :, :3] * alpha + 255.0 * (1.0 - alpha)
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    near_white = (rgb.min(axis=2) >= 240) & (chroma <= 18)
+    rgb[near_white] = 255
+    out = np.zeros_like(arr)
+    out[:, :, :3] = rgb
+    out[:, :, 3] = arr[:, :, 3]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+
+
 def prepare_print_image(sticker, sticker_mm, angle_deg):
     size_px = max(1, int(round(mm_to_px(sticker_mm))))
-    resized = sticker.resize((size_px, size_px), Image.Resampling.LANCZOS)
-    if abs(angle_deg) < 0.01:
-        return resized
-    return resized.rotate(angle_deg, resample=Image.Resampling.BICUBIC, expand=True)
+    prepared = whiten_transparent(sticker)
+    resized = prepared.resize((size_px, size_px), Image.Resampling.LANCZOS)
+    if abs(angle_deg) >= 0.01:
+        resized = resized.rotate(angle_deg, resample=Image.Resampling.BICUBIC, expand=True)
+    return flatten_on_white(resized)
+
+
+def add_bleed(printed, bleed_mm=BLEED_MM):
+    pad = max(1, int(math.ceil(mm_to_px(bleed_mm))))
+    printed = flatten_on_white(printed)
+    canvas = Image.new("RGBA", (printed.width + 2 * pad, printed.height + 2 * pad), (255, 255, 255, 0))
+    canvas.paste(printed, (pad, pad), printed)
+    arr = np.array(canvas)
+    mask = arr[:, :, 3] >= 32
+    dilated = ndimage.binary_dilation(mask, structure=disk(pad))
+    white = np.full_like(arr, 255)
+    white[:, :, 3] = np.where(dilated, 255, 0).astype(np.uint8)
+    base = Image.fromarray(white, "RGBA")
+    base.alpha_composite(canvas)
+    bled = np.array(base)
+    rgb = bled[:, :, :3].astype(np.int16)
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    near_white = dilated & (rgb.min(axis=2) >= 240) & (chroma <= 18)
+    bled[near_white, :3] = 255
+    bled[dilated, 3] = 255
+    bled[~dilated] = (255, 255, 255, 0)
+    return Image.fromarray(bled, "RGBA"), pad
 
 
 def paste_sticker(sheet, printed, x_mm, y_mm):
-    x = int(round(mm_to_px(x_mm)))
-    y = int(round(mm_to_px(y_mm)))
-    sheet.paste(printed, (x, y), printed)
+    bled, pad = add_bleed(printed)
+    x = int(round(mm_to_px(x_mm))) - pad
+    y = int(round(mm_to_px(y_mm))) - pad
+    sheet.paste(bled, (x, y), bled)
     return printed.size
 
 
@@ -263,11 +359,15 @@ def draw_print_marks(sheet, fmt):
         )
 
 
-def make_occupancy(fmt):
+def empty_occupancy(fmt):
     page = FORMATS[fmt]
     width = int(round(mm_to_pack(page["width_mm"])))
     height = int(round(mm_to_pack(page["height_mm"])))
-    occ = np.zeros((height, width), dtype=bool)
+    return np.zeros((height, width), dtype=bool)
+
+
+def make_occupancy(fmt):
+    occ = empty_occupancy(fmt)
     margin = max(1, int(round(mm_to_pack(MARGIN_MM))))
     occ[:margin, :] = True
     occ[-margin:, :] = True
@@ -279,6 +379,11 @@ def make_occupancy(fmt):
     occ[-keep:, :keep] = True
     occ[-keep:, -keep:] = True
     return occ
+
+
+def blocked_for_gap(fmt, sticker_occ):
+    # Поля и метки уже закрыты; 10 мм нужны между контурами резки, а не поверх поля.
+    return make_occupancy(fmt) | dilate_occupied(sticker_occ, GAP_MM)
 
 
 def sticker_pack_mask(sticker, sticker_mm, angle_deg):
@@ -318,11 +423,11 @@ def best_position(occupied, mask):
 
 def dilate_occupied(occupied, gap_mm):
     radius = max(1, int(round(mm_to_pack(gap_mm))))
-    return ndimage.binary_dilation(occupied, iterations=radius)
+    return ndimage.binary_dilation(occupied, structure=disk(radius))
 
 
 def choose_placement(occupied, variants, preferred_angle):
-    blocked = dilate_occupied(occupied, GAP_MM)
+    blocked = occupied
     candidates = []
     for angle, mask in variants:
         position = best_position(blocked, mask)
@@ -376,8 +481,8 @@ def center_placements(placements, fmt):
     )
     shift_y = clamp_shift(
         shift_y,
-        MARGIN_MM - min_y,
-        page["height_mm"] - MARGIN_MM - max_y,
+        MARK_KEEPOUT_MM - min_y,
+        page["height_mm"] - MARK_KEEPOUT_MM - max_y,
     )
     for item in placements:
         item["x_mm"] += shift_x
@@ -601,46 +706,136 @@ def best_scatter_position(blocked, mask, rng):
     return int(x), int(y)
 
 
-def pack_scatter_sheet(fmt, size_cm, paths, seed):
+def place_path(path, sticker_occ, fmt, size_cm, rng, scatter=True):
+    sticker_mm = size_cm * 10.0
+    sticker = sticker_image(path)
+    preferred = float(rng.choice(ROTATIONS))
+    blocked = blocked_for_gap(fmt, sticker_occ)
+    candidates = []
+    for angle in ROTATIONS:
+        mask = cached_pack_mask(path, sticker_mm, float(angle))
+        if scatter:
+            position = best_scatter_position(blocked, mask, rng)
+        else:
+            position = best_position(blocked, mask)
+        if position is None:
+            continue
+        x, y = position
+        candidates.append((y + mask.shape[0], x, float(angle), mask))
+    if not candidates:
+        return None
+    best_bottom = min(item[0] for item in candidates)
+    near = [item for item in candidates if item[0] <= best_bottom + mm_to_pack(4.0)]
+    preferred_pool = [item for item in near if abs(item[2] - preferred) < 0.01]
+    chosen = preferred_pool or near
+    chosen.sort(key=lambda item: (item[0], item[1], abs(item[2])))
+    bottom, x, angle, mask = chosen[0]
+    y = int(bottom - mask.shape[0])
+    occupy_mask(sticker_occ, mask, x, y)
+    return make_placement(path, sticker, angle, mask, x, y)
+
+
+def pack_sheet_paths(fmt, size_cm, paths, seed, scatter=True):
     rng = np.random.default_rng(seed)
     sticker_mm = size_cm * 10.0
-    occupied = make_occupancy(fmt)
+    sticker_occ = empty_occupancy(fmt)
     placements = []
     leftover = []
     order = list(paths)
     rng.shuffle(order)
     order.sort(key=lambda path: int(cached_pack_mask(path, sticker_mm, 0.0).sum()), reverse=True)
     for path in order:
-        sticker = sticker_image(path)
-        preferred = float(rng.choice([angle for angle in ROTATIONS if angle != 0.0]))
-        blocked = dilate_occupied(occupied, GAP_MM)
-        candidates = []
-        for angle in ROTATIONS:
-            mask = cached_pack_mask(path, sticker_mm, float(angle))
-            position = best_scatter_position(blocked, mask, rng)
-            if position is None:
-                continue
-            x, y = position
-            candidates.append((y + mask.shape[0], x, float(angle), mask))
-        if not candidates:
+        placed = place_path(path, sticker_occ, fmt, size_cm, rng, scatter=scatter)
+        if placed is None:
             leftover.append(path)
             continue
-        best_bottom = min(item[0] for item in candidates)
-        near = [item for item in candidates if item[0] <= best_bottom + mm_to_pack(4.0)]
-        rotated = [item for item in near if abs(item[2]) >= 0.01]
-        pool = rotated or near
-        preferred_pool = [item for item in pool if abs(item[2] - preferred) < 0.01]
-        chosen = preferred_pool or pool
-        chosen.sort(key=lambda item: (item[0], item[1], abs(item[2])))
-        bottom, x, angle, mask = chosen[0]
-        y = int(bottom - mask.shape[0])
-        occupy_mask(occupied, mask, x, y)
-        placements.append(make_placement(path, sticker, angle, mask, x, y))
+        placements.append(placed)
+    pending = leftover
+    leftover = []
+    for path in pending:
+        placed = place_path(path, sticker_occ, fmt, size_cm, rng, scatter=scatter)
+        if placed is None:
+            leftover.append(path)
+            continue
+        placements.append(placed)
+    return placements, leftover
+
+
+def pack_scatter_sheet(fmt, size_cm, paths, seed):
+    return pack_sheet_paths(fmt, size_cm, paths, seed, scatter=True)
+
+
+def pack_dense_sheet(fmt, size_cm, paths, seed):
+    return pack_sheet_paths(fmt, size_cm, paths, seed, scatter=False)
+
+
+def slot_fits(fmt, sticker_occ, mask, x, y):
+    blocked = blocked_for_gap(fmt, sticker_occ)
+    if x < 0 or y < 0:
+        return False
+    if y + mask.shape[0] > blocked.shape[0] or x + mask.shape[1] > blocked.shape[1]:
+        return False
+    return not bool(collision_map(blocked, mask)[y, x])
+
+
+def pack_grid_sheet(fmt, size_cm, paths, seed, cols=2):
+    rng = np.random.default_rng(seed)
+    sticker_mm = size_cm * 10.0
+    page = FORMATS[fmt]
+    page_w = int(round(mm_to_pack(page["width_mm"])))
+    page_h = int(round(mm_to_pack(page["height_mm"])))
+    keep = max(1, int(round(mm_to_pack(MARK_KEEPOUT_MM))))
+    gap = max(1, int(round(mm_to_pack(GAP_MM))))
+    usable_w = page_w - 2 * keep
+    col_w = usable_w / cols
+    sticker_occ = empty_occupancy(fmt)
+    placements = []
+    leftover = []
+    order = list(paths)
+    rng.shuffle(order)
+    order.sort(key=lambda path: int(cached_pack_mask(path, sticker_mm, 0.0).sum()), reverse=True)
+    skyline = [keep for _ in range(cols)]
+    for path in order:
+        sticker = sticker_image(path)
+        mask = cached_pack_mask(path, sticker_mm, 0.0)
+        blocked = blocked_for_gap(fmt, sticker_occ)
+        hits = collision_map(blocked, mask)
+        best = None
+        for col in range(cols):
+            x = int(round(keep + col * col_w + (col_w - mask.shape[1]) / 2))
+            x = min(max(keep, x), page_w - keep - mask.shape[1])
+            y = skyline[col]
+            limit = min(page_h - keep - mask.shape[0], hits.shape[0] - 1)
+            if x < 0 or x >= hits.shape[1]:
+                continue
+            while y <= limit:
+                if not hits[y, x]:
+                    key = (y + mask.shape[0], skyline[col], col, x)
+                    if best is None or key < best[0]:
+                        best = (key, x, y, col)
+                    break
+                y += 1
+        if best is None:
+            leftover.append(path)
+            continue
+        _, x, y, col = best
+        occupy_mask(sticker_occ, mask, x, y)
+        skyline[col] = y + mask.shape[0] + gap
+        placements.append(make_placement(path, sticker, 0.0, mask, x, y))
+    pending = leftover
+    leftover = []
+    dummy = np.random.default_rng(seed + 9)
+    for path in pending:
+        placed = place_path(path, sticker_occ, fmt, size_cm, dummy, scatter=False)
+        if placed is None:
+            leftover.append(path)
+            continue
+        placements.append(placed)
     return placements, leftover
 
 
 def rebuild_occupied(fmt, placements, skip=None):
-    occupied = make_occupancy(fmt)
+    occupied = empty_occupancy(fmt)
     for index, item in enumerate(placements):
         if index == skip:
             continue
@@ -656,14 +851,14 @@ def rebuild_occupied(fmt, placements, skip=None):
 def relax_placements(placements, fmt, seed, steps=4):
     rng = np.random.default_rng(seed)
     items = [dict(item) for item in placements]
-    target = mm_to_pack(7.5)
+    target = mm_to_pack(10.6)
     for _ in range(steps):
         order = list(range(len(items)))
         rng.shuffle(order)
         for index in order:
             item = items[index]
             occupied = rebuild_occupied(fmt, items, skip=index)
-            blocked = dilate_occupied(occupied, GAP_MM)
+            blocked = blocked_for_gap(fmt, occupied)
             mask = item["mask"]
             free = ~collision_map(blocked, mask)
             if not free.any():
@@ -767,14 +962,12 @@ def deal_sheet_groups(paths, sizes, sticker_mm):
 
 def best_composed_sheet(fmt, size_cm, paths, seed):
     best = None
-    attempts = 8 if len(paths) <= 8 else 6
+    attempts = 6 if len(paths) <= 8 else 4
     for attempt in range(attempts):
-        placements, leftover = pack_scatter_sheet(
-            fmt,
-            size_cm,
-            paths,
-            seed + attempt * 17,
-        )
+        if attempt % 2 == 0:
+            placements, leftover = pack_grid_sheet(fmt, size_cm, paths, seed + attempt * 17, cols=2)
+        else:
+            placements, leftover = pack_scatter_sheet(fmt, size_cm, paths, seed + attempt * 17)
         if leftover or len(placements) != len(paths):
             continue
         relaxed = relax_placements(placements, fmt, seed + attempt * 17 + 5)
@@ -801,41 +994,96 @@ def locked_sheet_placements(stickers, size_cm):
     return placements
 
 
+def pack_max_sheet(fmt, size_cm, paths, seed):
+    best = None
+    attempts = 6 if len(paths) <= 8 else 4
+    for attempt in range(attempts):
+        # Сначала пробуем вольную раскладку: сетка нужна только если иначе не влезает столько же стикеров.
+        if attempt % 2 == 0:
+            placements, leftover = pack_scatter_sheet(fmt, size_cm, paths, seed + attempt * 17)
+        else:
+            placements, leftover = pack_grid_sheet(fmt, size_cm, paths, seed + attempt * 17, cols=2)
+        if not placements:
+            continue
+        relaxed = relax_placements(placements, fmt, seed + attempt * 17 + 5)
+        covered, aligned, bbox, fill = coverage_metrics(relaxed, fmt)
+        key = (-len(relaxed), aligned, -covered, -bbox, -fill)
+        if best is None or key < best[0]:
+            best = (key, relaxed, leftover, covered, aligned, bbox, fill)
+    return best
+
+
+def deal_mixed_sheets(paths, sticker_mm, per_sheet=6):
+    ranked = sorted(
+        paths,
+        key=lambda path: int(cached_pack_mask(path, sticker_mm, 0.0).sum()),
+        reverse=True,
+    )
+    sheet_count = max(1, math.ceil(len(ranked) / per_sheet))
+    buckets = [[] for _ in range(sheet_count)]
+    for index, path in enumerate(ranked):
+        buckets[index % sheet_count].append(path)
+    return [bucket for bucket in buckets if bucket]
+
+
 def pack_sheets(fmt, size_cm, stickers):
     if fmt != "A5":
         raise SystemExit(f"Поддерживается только лист A5, получен {fmt}")
-    locked_names = {name for name, *_ in LOCKED_SHEET_2}
-    remaining = [path for path in stickers if path.name not in locked_names]
-    sizes = plan_sheet_sizes(len(remaining))
-    groups = deal_sheet_groups(remaining, sizes, size_cm * 10.0)
+    sticker_mm = size_cm * 10.0
     packed = []
-    for sheet_index, group in enumerate(groups):
-        best = best_composed_sheet(
+    for sheet_index, group in enumerate(deal_mixed_sheets(stickers, sticker_mm)):
+        best = pack_max_sheet(
             fmt,
             size_cm,
             group,
             PACK_SEED + 80 + sheet_index * 41,
         )
         if best is None:
-            raise SystemExit(f"{fmt} {size_cm} см: не удалось собрать лист из {len(group)} наклеек")
-        _, placements, covered, aligned, bbox, fill = best
+            raise SystemExit(f"{fmt} {size_cm} см: не удалось собрать лист")
+        _, placements, leftover, covered, aligned, bbox, fill = best
+        if leftover or len(placements) != len(group):
+            # Если смешанная группа не влезла целиком, добираем максимум и оставляем хвост на следующий проход.
+            best = pack_max_sheet(
+                fmt,
+                size_cm,
+                group,
+                PACK_SEED + 180 + sheet_index * 41,
+            )
+            _, placements, leftover, covered, aligned, bbox, fill = best
         packed.append(placements)
         print(
             f"A5 {size_cm} см: лист {sheet_index + 1}, наклеек {len(placements)}, "
             f"клеток {covered}, выравнивание {aligned}, заполнение {fill:.3f}"
         )
-    packed.insert(1, locked_sheet_placements(stickers, size_cm))
-    print(f"A5 {size_cm} см: лист 2 оставлен без изменений, наклеек {len(packed[1])}")
+        if leftover:
+            raise SystemExit(
+                f"{fmt} {size_cm} см: лист {sheet_index + 1} не вместил смешанную группу"
+            )
     return packed
 
 
 class PdfDoc:
     def __init__(self):
         self.objects = [None]  # 1-based
+        self.icc_id = None
 
     def add(self, payload):
         self.objects.append(payload)
         return len(self.objects) - 1
+
+    def icc_object(self):
+        if self.icc_id is None:
+            icc = ICC_PATH.read_bytes()
+            compressed = zlib.compress(icc, 9)
+            self.icc_id = self.add(
+                (
+                    f"<< /N 4 /Alternate /DeviceCMYK /Filter /FlateDecode /Length {len(compressed)} >>\n"
+                    f"stream\n"
+                ).encode("latin1")
+                + compressed
+                + b"\nendstream"
+            )
+        return self.icc_id
 
     def save(self, path, page_ids):
         kids = " ".join(f"{pid} 0 R" for pid in page_ids)
@@ -844,7 +1092,7 @@ class PdfDoc:
         for page_id in page_ids:
             payload = self.objects[page_id]
             self.objects[page_id] = payload.replace(b"/Parent 0 0 R", f"/Parent {pages_id} 0 R".encode("latin1"))
-        chunks = [b"%PDF-1.4\n"]
+        chunks = [b"%PDF-1.3\n"]
         offsets = [0]
         for index, payload in enumerate(self.objects[1:], start=1):
             offsets.append(sum(len(chunk) for chunk in chunks))
@@ -861,17 +1109,26 @@ class PdfDoc:
                 "latin1"
             )
         )
-        path.write_bytes(b"".join(chunks))
+        payload = b"".join(chunks)
+        tmp = path.with_name(path.stem + ".tmp.pdf")
+        tmp.write_bytes(payload)
+        try:
+            tmp.replace(path)
+        except PermissionError:
+            fallback = path.with_name(path.stem + "_updated.pdf")
+            tmp.replace(fallback)
+            print(f"занят, записан рядом: {fallback.name}")
 
 
 def image_pdf_page(doc, image, width_mm, height_mm):
-    rgb = image.convert("RGB")
-    raw = rgb.tobytes()
+    cmyk = to_print_cmyk(image)
+    raw = cmyk.tobytes()
     compressed = zlib.compress(raw, 9)
+    icc_id = doc.icc_object()
     image_id = doc.add(
         (
-            f"<< /Type /XObject /Subtype /Image /Width {rgb.width} /Height {rgb.height} "
-            f"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {len(compressed)} >>\n"
+            f"<< /Type /XObject /Subtype /Image /Width {cmyk.width} /Height {cmyk.height} "
+            f"/ColorSpace [/ICCBased {icc_id} 0 R] /BitsPerComponent 8 /Filter /FlateDecode /Length {len(compressed)} >>\n"
             f"stream\n"
         ).encode("latin1")
         + compressed
@@ -959,12 +1216,47 @@ def write_cut_svg(path, fmt, contours):
             continue
         d = "M " + " L ".join(f"{x:.3f} {y:.3f}" for x, y in contour) + " Z"
         parts.append(f'<path d="{d}"/>')
-    parts.append("</g>")
-    parts.append('<g id="Registration" fill="none" stroke="rgb(255,0,255)" stroke-width="0.2">')
     for (x1, y1), (x2, y2) in registration_marks(fmt):
         parts.append(f'<line x1="{x1:.3f}" y1="{y1:.3f}" x2="{x2:.3f}" y2="{y2:.3f}"/>')
     parts.append("</g></svg>")
     path.write_text("\n".join(parts), encoding="utf-8")
+
+
+def write_cut_eps(path, fmt, contours):
+    page = FORMATS[fmt]
+    width_pt = page["width_mm"] * PT_PER_MM
+    height_pt = page["height_mm"] * PT_PER_MM
+    lines = [
+        "%!PS-Adobe-3.0 EPSF-3.0",
+        f"%%BoundingBox: 0 0 {int(math.ceil(width_pt))} {int(math.ceil(height_pt))}",
+        f"%%HiResBoundingBox: 0 0 {width_pt:.4f} {height_pt:.4f}",
+        "%%LanguageLevel: 2",
+        "%%Pages: 1",
+        "%%EndComments",
+        "%%Page: 1 1",
+        "1 0 1 setrgbcolor",
+        f"{CUT_STROKE_PT:.3f} setlinewidth",
+        "1 setlinejoin",
+        "1 setlinecap",
+    ]
+    for contour in contours:
+        if len(contour) < 2:
+            continue
+        x0, y0 = contour[0]
+        lines.append("newpath")
+        lines.append(f"{x0 * PT_PER_MM:.3f} {(page['height_mm'] - y0) * PT_PER_MM:.3f} moveto")
+        for x, y in contour[1:]:
+            lines.append(f"{x * PT_PER_MM:.3f} {(page['height_mm'] - y) * PT_PER_MM:.3f} lineto")
+        lines.append("closepath")
+        lines.append("stroke")
+    for (x1, y1), (x2, y2) in registration_marks(fmt):
+        lines.append("newpath")
+        lines.append(f"{x1 * PT_PER_MM:.3f} {(page['height_mm'] - y1) * PT_PER_MM:.3f} moveto")
+        lines.append(f"{x2 * PT_PER_MM:.3f} {(page['height_mm'] - y2) * PT_PER_MM:.3f} lineto")
+        lines.append("stroke")
+    lines.append("showpage")
+    lines.append("%%EOF")
+    path.write_text("\n".join(lines) + "\n", encoding="latin1")
 
 
 def sheet_stem(fmt, kind, index, size_cm):
@@ -1026,18 +1318,21 @@ def build_layout(fmt, size_cm, stickers, contours_by_name):
         pdf_path = Path(str(print_stem) + ".pdf")
         cut_pdf = Path(str(cut_stem) + ".pdf")
         cut_svg = Path(str(cut_stem) + ".svg")
+        cut_eps = Path(str(cut_stem) + ".eps")
         sheet.save(png_path, "PNG", dpi=(DPI, DPI))
         write_image_pdf(pdf_path, sheet, fmt)
         write_cut_pdf(cut_pdf, fmt, contours)
         write_cut_svg(cut_svg, fmt, contours)
+        write_cut_eps(cut_eps, fmt, contours)
         built.append({"image": sheet, "contours": contours})
         sheets_meta.append(
             {
                 "index": number,
                 "printPng": png_path.relative_to(ROOT).as_posix(),
                 "printPdf": pdf_path.relative_to(ROOT).as_posix(),
-                "cutPdf": cut_pdf.relative_to(ROOT).as_posix(),
-                "cutSvg": cut_svg.relative_to(ROOT).as_posix(),
+                    "cutPdf": cut_pdf.relative_to(ROOT).as_posix(),
+                    "cutSvg": cut_svg.relative_to(ROOT).as_posix(),
+                    "cutEps": cut_eps.relative_to(ROOT).as_posix(),
                 "stickers": placed,
                 "contours": [
                     [[round(x, 3), round(y, 3)] for x, y in contour] for contour in contours
@@ -1048,6 +1343,13 @@ def build_layout(fmt, size_cm, stickers, contours_by_name):
         print(f"{fmt} {size_cm} см: лист {number}/{sheet_count}, наклеек {len(placements)}")
     duplex = duplex_path(fmt, size_cm)
     write_duplex_pdf(duplex, fmt, built)
+    print_pdf = OUT / f"sheet_{fmt}_print.pdf"
+    print_doc = PdfDoc()
+    print_pages = [
+        image_pdf_page(print_doc, sheet["image"], FORMATS[fmt]["width_mm"], FORMATS[fmt]["height_mm"])
+        for sheet in built
+    ]
+    print_doc.save(print_pdf, print_pages)
     return {
         "format": fmt,
         "sizeCm": size_cm,
@@ -1057,6 +1359,8 @@ def build_layout(fmt, size_cm, stickers, contours_by_name):
         "perSheet": max(counts) if counts else 0,
         "marginMm": MARGIN_MM,
         "gapMm": GAP_MM,
+        "bleedMm": BLEED_MM,
+        "printPdf": print_pdf.relative_to(ROOT).as_posix(),
         "duplexPdf": duplex.relative_to(ROOT).as_posix(),
         "sheets": sheets_meta,
     }
@@ -1064,8 +1368,13 @@ def build_layout(fmt, size_cm, stickers, contours_by_name):
 
 def clear_old_sheets():
     for path in OUT.rglob("sheet_*"):
-        if path.is_file():
+        if not path.is_file():
+            continue
+        try:
             path.unlink()
+        except PermissionError:
+            # Acrobat или просмотрщик может держать PDF открытым.
+            print(f"занят, перезапишем позже: {path.name}")
     for folder in OUT.iterdir():
         if folder.is_dir() and not any(folder.iterdir()):
             folder.rmdir()

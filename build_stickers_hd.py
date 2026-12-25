@@ -1,5 +1,7 @@
 """Собрать HD-наклейки 1024×1024 для печати из исходников raw/."""
 
+import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -32,12 +34,28 @@ WRAP_EXTRA = 22 * SCALE
 MARGIN = OUTLINE + 8 * SCALE
 TEXT_BAND = 84 * SCALE
 TRIM_PAD = 2 * SCALE
-# Белый зазор вокруг рисунка и подписи, плюс широкая перемычка для отклеивания.
-PLATE_PAD = 42
-PLATE_RADIUS = 44
+# Белый зазор вокруг рисунка и подписи: на печати 5 см это не меньше 3 мм до линии реза.
+PLATE_PAD = 70
+PLATE_RADIUS = 70
 BRIDGE_WIDTH = 360
 BRIDGE_RATIO = 0.70
-EDGE_SAFE = 14
+EDGE_SAFE = 2
+SAFE_PAD_PX = int(math.ceil(3.2 * CANVAS / 50.0))
+# В исходниках уже есть белая обводка стикера: на печати она даёт лишний внутренний контур.
+OUTLINE_TARGETS = {
+    "09-wax.png",
+    "10-ok.png",
+    "14-binoculars.png",
+    "15-pie.png",
+    "06_horosho_kak.png",
+    "07_ne_ponyal_flamingo.png",
+    "10_klass.png",
+    "11_nichego_ne_ponyal.png",
+    "16_ukral_rozhdestvo.png",
+    "17_izuchayu_ptits.png",
+    "18_etogo_ne_videli.png",
+    "22_pokazhite_sycha.png",
+}
 
 
 def remove_background(im):
@@ -89,6 +107,159 @@ def remove_background(im):
     return Image.fromarray(out, "RGBA")
 
 
+def opaque_std(lum, opaque, size=5):
+    w = opaque.astype(np.float32)
+    lum_o = lum * w
+    denom = np.maximum(ndimage.uniform_filter(w, size=size), 1e-3)
+    mean = ndimage.uniform_filter(lum_o, size=size) / denom
+    mean2 = ndimage.uniform_filter(lum_o * lum, size=size) / denom
+    return np.sqrt(np.maximum(mean2 - mean * mean, 0))
+
+
+def peel_from_edge(alpha, candidate):
+    opaque = alpha >= 16
+    seeds = ~opaque
+    seeds[0] = True
+    seeds[-1] = True
+    seeds[:, 0] = True
+    seeds[:, -1] = True
+    reach = ndimage.binary_propagation(seeds, mask=candidate | ~opaque)
+    peeled = reach & candidate & opaque
+    alpha[peeled] = 0
+    return int(peeled.sum())
+
+
+def drop_pale_islands(alpha, rgb):
+    opaque = alpha >= 16
+    labeled, count = ndimage.label(opaque)
+    if count <= 1:
+        return 0
+    lum = rgb.mean(axis=2)
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    areas = ndimage.sum(opaque, labeled, index=range(1, count + 1))
+    main = int(np.argmax(areas)) + 1
+    dropped = 0
+    for index in range(1, count + 1):
+        if index == main:
+            continue
+        component = labeled == index
+        area = int(component.sum())
+        pale_frac = float(((chroma <= 16) & (lum >= 190) & component).sum()) / max(area, 1)
+        if pale_frac >= 0.65 and float(chroma[component].mean()) <= 16:
+            alpha[component] = 0
+            dropped += area
+    return dropped
+
+
+def drop_tiny_gray(alpha, rgb, max_area=120):
+    opaque = alpha >= 16
+    labeled, count = ndimage.label(opaque)
+    if count <= 1:
+        return 0
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    areas = ndimage.sum(opaque, labeled, index=range(1, count + 1))
+    main = int(np.argmax(areas)) + 1
+    dropped = 0
+    for index in range(1, count + 1):
+        if index == main:
+            continue
+        component = labeled == index
+        area = int(component.sum())
+        if area <= max_area and float(chroma[component].mean()) <= 18:
+            alpha[component] = 0
+            dropped += area
+    return dropped
+
+
+def strip_sticker_outline(im):
+    """Снять запечённую белую обводку и серую кайму, оставив сам рисунок."""
+    src = np.array(im.convert("RGBA"))
+    arr = src.copy()
+    rgb = arr[:, :, :3].astype(np.float32)
+    alpha = arr[:, :, 3].astype(np.uint8)
+    lum = rgb.mean(axis=2)
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+
+    opaque = alpha >= 16
+    dist = ndimage.distance_transform_edt(opaque)
+    shadow = opaque & (chroma <= 8) & (lum >= 90) & (dist <= 8)
+    peel_from_edge(alpha, shadow)
+
+    opaque = alpha >= 16
+    std = opaque_std(lum, opaque, 5)
+    white = opaque & (chroma <= 6) & (lum >= 242) & (std <= 5.5)
+    peel_from_edge(alpha, white)
+
+    opaque = alpha >= 16
+    std = opaque_std(lum, opaque, 5)
+    halo = opaque & (chroma <= 14) & (lum >= 185) & (std <= 8.2)
+    peel_from_edge(alpha, halo)
+
+    # Дальше снимаем только остатки уже срезанной каймы, чтобы не съесть снег.
+    peeled = (src[:, :, 3] >= 16) & (alpha < 16)
+    band = ndimage.binary_dilation(peeled, iterations=8)
+
+    for _ in range(6):
+        opaque = alpha >= 16
+        edge = ndimage.binary_dilation(~opaque) & opaque
+        white = edge & band & (chroma <= 10) & (lum >= 235)
+        if not white.any():
+            break
+        alpha[white] = 0
+
+    for _ in range(10):
+        opaque = alpha >= 16
+        std = opaque_std(lum, opaque, 3)
+        edge = ndimage.binary_dilation(~opaque) & opaque
+        gray = edge & band & (chroma <= 14) & (lum >= 70) & (lum < 230) & (std <= 16)
+        if not gray.any():
+            break
+        alpha[gray] = 0
+
+    peel_light_fringe(alpha, lum, chroma, band)
+    drop_pale_islands(alpha, rgb)
+    drop_tiny_gray(alpha, rgb)
+    arr[:, :, 3] = alpha
+    arr[alpha == 0, :3] = 0
+    return Image.fromarray(arr, "RGBA")
+
+
+def peel_light_fringe(alpha, lum, chroma, band, rounds=8):
+    """Снять смешанную светлую кайму: край ярче рисунка на 3 px внутрь."""
+    height, width = alpha.shape
+    yy, xx = np.indices((height, width))
+    for _ in range(rounds):
+        opaque = alpha >= 16
+        dist = ndimage.distance_transform_edt(opaque)
+        edge = opaque & (dist <= 1.5)
+        gy, gx = np.gradient(dist)
+        mag = np.hypot(gx, gy) + 1e-6
+        iy = np.clip(np.rint(yy + 3.0 * gy / mag).astype(int), 0, height - 1)
+        ix = np.clip(np.rint(xx + 3.0 * gx / mag).astype(int), 0, width - 1)
+        inward_lum = lum[iy, ix]
+        inward_chr = chroma[iy, ix]
+        # Снег и белый мех шапки сами светлые внутри, их не трогаем.
+        pale_inward = (inward_lum >= 185) & (inward_chr <= 18)
+        fringe = (
+            edge
+            & band
+            & (lum >= 150)
+            & (chroma <= 24)
+            & ((lum - inward_lum) >= 18)
+            & ~pale_inward
+        )
+        if not fringe.any():
+            break
+        alpha[fringe] = 0
+
+
+def save_png(image, target):
+    """Писать через временный файл: на Windows прямая перезапись иногда даёт Errno 22."""
+    tmp = target.with_name(target.stem + ".tmp.png")
+    image.save(tmp, "PNG", dpi=(300, 300))
+    os.replace(tmp, target)
+
+
 def load_font(size):
     font = ImageFont.truetype(str(FONT_PATH), size)
     font.set_variation_by_axes([700])
@@ -111,9 +282,12 @@ def fit_font(text, max_width, stroke):
     return best
 
 
+def caption_max_width():
+    return CANVAS - 2 * (PLATE_PAD + EDGE_SAFE)
+
+
 def draw_caption(canvas, text):
-    side = TEXT_SIDE + PLATE_PAD
-    font = fit_font(text, CANVAS - side, STROKE)
+    font = fit_font(text, caption_max_width(), STROKE)
     bbox = font.getbbox(text, stroke_width=STROKE)
     width = bbox[2] - bbox[0]
     height = bbox[3] - bbox[1]
@@ -140,8 +314,7 @@ def draw_caption(canvas, text):
 
 
 def draw_caption_lines(canvas, lines):
-    side = TEXT_SIDE + PLATE_PAD
-    size = min(fit_font(line, CANVAS - side, STROKE).size for line in lines)
+    size = min(fit_font(line, caption_max_width(), STROKE).size for line in lines)
     font = load_font(size)
     metrics = []
     for line in lines:
@@ -316,9 +489,18 @@ def unify_backing(sticker, character, caption_box):
     # Сердечки и мелкий реквизит должны остаться на той же наклейке.
     char_plate = ndimage.binary_closing(char_plate, structure=disk(28))
     char_plate = ndimage.binary_fill_holes(char_plate)
+    # Белое поле вокруг персонажа, чтобы рез не подходил к рисунку ближе 3 мм.
+    char_plate = ndimage.binary_dilation(char_plate, structure=disk(PLATE_PAD))
+    char_plate = ndimage.binary_fill_holes(char_plate)
 
     cap_plate = caption_plate_mask(caption_box)
     solid = connect_character_and_caption(char_plate, cap_plate)
+    solid = ndimage.binary_fill_holes(solid)
+    solid = largest_component(solid)
+    solid[:EDGE_SAFE, :] = False
+    solid[-EDGE_SAFE:, :] = False
+    solid[:, :EDGE_SAFE] = False
+    solid[:, -EDGE_SAFE:] = False
     solid = ndimage.binary_fill_holes(solid)
     solid = largest_component(solid)
 
@@ -342,11 +524,69 @@ def unify_backing(sticker, character, caption_box):
     out[:, :, 3] = np.minimum(out[:, :, 3], plate_alpha)
     edge = (plate_alpha > 0) & (plate_alpha < 255)
     out[edge, 3] = plate_alpha[edge]
-    return Image.fromarray(out, "RGBA")
+    return ensure_safe_pad(clean_plate(Image.fromarray(out, "RGBA")))
 
 
-def place_character(source, text_band):
+def artwork_mask(arr):
+    rgb = arr[:, :, :3].astype(np.int16)
+    alpha = arr[:, :, 3] >= 128
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    lum = rgb.mean(axis=2)
+    return alpha & ((chroma >= 32) | (lum <= 110))
+
+
+def ensure_safe_pad(sticker, min_px=SAFE_PAD_PX):
+    """Расширить белую подложку, пока рисунок и текст не отойдут от реза на 3 мм."""
+    arr = np.array(sticker)
+    alpha = arr[:, :, 3] >= 128
+    artwork = artwork_mask(arr)
+    if not artwork.any() or not alpha.any():
+        return sticker
+    dist = ndimage.distance_transform_edt(alpha)
+    current = float(dist[artwork].min())
+    need = int(math.ceil(min_px - current))
+    if need <= 0:
+        return sticker
+    # Запас на сглаживание края, иначе гаусс снова съест миллиметры.
+    plate = ndimage.binary_dilation(alpha, structure=disk(need + 10))
+    plate[:EDGE_SAFE, :] = False
+    plate[-EDGE_SAFE:, :] = False
+    plate[:, :EDGE_SAFE] = False
+    plate[:, -EDGE_SAFE:] = False
+    plate = ndimage.binary_fill_holes(plate)
+    plate = largest_component(plate)
+    soft = ndimage.gaussian_filter(plate.astype(np.float32), sigma=2.0)
+    plate_alpha = np.clip((soft - 0.42) / 0.16, 0, 1)
+    plate_alpha = (plate_alpha * 255).astype(np.uint8)
+    out = arr.copy()
+    grow = (plate_alpha > 0) & (arr[:, :, 3] < 128)
+    out[grow, 0] = 255
+    out[grow, 1] = 255
+    out[grow, 2] = 255
+    out[grow, 3] = plate_alpha[grow]
+    inside = plate_alpha >= 128
+    out[~inside & (arr[:, :, 3] < 128), 3] = 0
+    return clean_plate(Image.fromarray(out, "RGBA"))
+
+
+def clean_plate(sticker):
+    """Убрать серую кайму: прозрачный край и белая плашка должны быть чисто белыми."""
+    arr = np.array(sticker.convert("RGBA"))
+    alpha = arr[:, :, 3].astype(np.float32) / 255.0
+    rgb = arr[:, :, :3].astype(np.float32)
+    rgb = rgb * alpha[:, :, None] + 255.0 * (1.0 - alpha[:, :, None])
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    near_white = (rgb.min(axis=2) >= 240) & (chroma <= 18)
+    rgb[near_white] = 255
+    arr[:, :, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    arr[arr[:, :, 3] == 0, :3] = 255
+    return Image.fromarray(arr, "RGBA")
+
+
+def place_character(source, text_band, source_name=None):
     cut = trim(remove_background(source), pad=TRIM_PAD)
+    if source_name in OUTLINE_TARGETS:
+        cut = trim(strip_sticker_outline(cut), pad=TRIM_PAD)
     # Оставляем место под белый зазор и край холста.
     inset = PLATE_PAD + EDGE_SAFE + 16
     max_w = CANVAS - MARGIN * 2 - inset
@@ -360,26 +600,26 @@ def place_character(source, text_band):
     x = (CANVAS - resized.width) // 2
     y = MARGIN + inset // 2 + (max_h - resized.height) // 2
     canvas.alpha_composite(resized, (x, y))
-    return add_outline_and_shadow(canvas)
+    # На печати персонаж лежит прямо на белой плашке, без второй обводки и тени.
+    return canvas
 
 
-def compose(source, caption):
-    canvas = place_character(source, TEXT_BAND + PLATE_PAD + 12)
+def compose(source, caption, source_name=None):
+    canvas = place_character(source, TEXT_BAND + PLATE_PAD + 12, source_name)
     character = canvas.copy()
     caption_box = draw_caption(canvas, caption)
     return unify_backing(canvas, character, caption_box)
 
 
-def compose_wrapped(source, lines):
-    side = TEXT_SIDE + PLATE_PAD
-    size = min(fit_font(line, CANVAS - side, STROKE).size for line in lines)
+def compose_wrapped(source, lines, source_name=None):
+    size = min(fit_font(line, caption_max_width(), STROKE).size for line in lines)
     font = load_font(size)
     line_heights = [
         font.getbbox(line, stroke_width=STROKE)[3] - font.getbbox(line, stroke_width=STROKE)[1]
         for line in lines
     ]
     text_band = sum(line_heights) + WRAP_GAP * (len(lines) - 1) + WRAP_EXTRA + PLATE_PAD
-    canvas = place_character(source, text_band)
+    canvas = place_character(source, text_band, source_name)
     character = canvas.copy()
     caption_box = draw_caption_lines(canvas, lines)
     return unify_backing(canvas, character, caption_box)
@@ -402,11 +642,11 @@ def main():
         source = Image.open(source_path)
         if source.size != (1024, 1024):
             raise SystemExit(f"{source_path.name}: размер {source.size}, нужен 1024x1024")
-        sticker = compose_wrapped(source, lines) if lines else compose(source, caption)
+        sticker = compose_wrapped(source, lines, name) if lines else compose(source, caption, name)
         if sticker.size != (CANVAS, CANVAS):
             raise SystemExit(f"{name}: размер {sticker.size}, нужен {CANVAS}x{CANVAS}")
         target = OUT / name
-        sticker.save(target, "PNG", dpi=(300, 300))
+        save_png(sticker, target)
         print(f"{name}: {target.stat().st_size / 1024:.0f} КБ — {caption}")
 
 
